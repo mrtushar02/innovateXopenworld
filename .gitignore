@@ -2,3 +2,5 @@
 index_fetched.html
 .DS_Store
 Thumbs.db
+node_modules/
+.playwright-cli/

@@ -1,0 +1,16 @@
+{
+  "name": "innovatex-6",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "build": "node scripts/apply-graphics.js && node --check assets/index-BVGkoiR5.js && node --check server.js && node --check server-utils.js",
+    "lint": "node --check server.js && node --check server-utils.js && node --check scripts/apply-graphics.js && node --check src/graphics/config.js && node --check src/graphics/sky.js && node --check src/graphics/ocean.js && node --check src/graphics/surfaces.js && node --check src/graphics/lightingAndPost.js && node --check src/graphics/mobileControls.js && node --check src/graphics/worldPresets.js && node --check src/graphics/worldSimulation.js && node --check src/graphics/studioUI.js",
+    "test": "node --test server.test.js src/graphics/graphics.test.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}

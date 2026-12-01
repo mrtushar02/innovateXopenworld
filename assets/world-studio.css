@@ -1,0 +1,654 @@
+/* World Studio Drawer & Interactive Street Atlas Styles
+ * Refined dark-glass coastal aesthetic matching GTA VI Leonida + Liquid Glass mobile HUD.
+ */
+
+:root {
+  --ws-blur: blur(18px) saturate(165%);
+  --ws-surface: rgba(14, 16, 28, 0.78);
+  --ws-surface-strong: rgba(12, 14, 24, 0.90);
+  --ws-border: rgba(255, 255, 255, 0.14);
+  --ws-border-active: rgba(46, 230, 255, 0.65);
+  --ws-text: #f4f7ff;
+  --ws-muted: rgba(220, 228, 246, 0.68);
+  --ws-accent: #2ee6ff;
+  --ws-coral: #ff3d8b;
+  --ws-amber: #ffb84d;
+  --ws-danger: #ff3b52;
+}
+
+body.sw-gl {
+  --ws-blur: none;
+}
+
+body.ws-studio-open .hud-tr,
+body.ws-studio-open .hud-br {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 0.18s ease;
+}
+
+.hud-tr,
+.hud-br {
+  transition: opacity 0.18s ease;
+}
+
+.ws-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  font-family: "Barlow Condensed", system-ui, -apple-system, sans-serif;
+  color: var(--ws-text);
+}
+
+/* Compact Top-Center Quick Dock (Desktop) */
+.ws-quick-dock {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 14px;
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  backdrop-filter: var(--ws-blur);
+  -webkit-backdrop-filter: var(--ws-blur);
+  box-shadow: 0 12px 32px rgba(5, 8, 20, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: auto;
+}
+
+body.mobile-hud .ws-quick-dock {
+  display: none;
+}
+
+.ws-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ws-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.ws-dock-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.ws-dock-btn.active {
+  background: linear-gradient(135deg, rgba(46, 230, 255, 0.22), rgba(255, 61, 139, 0.20));
+  border-color: var(--ws-border-active);
+  color: #ffffff;
+}
+
+.ws-dock-btn kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.ws-dock-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ws-accent);
+  box-shadow: 0 0 8px var(--ws-accent);
+}
+
+.ws-tod-chip {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.ws-dock-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ws-dock-mode-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ws-muted);
+}
+
+.ws-chase-flag {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(255, 42, 74, 0.85);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  animation: ws-pulse 0.8s infinite alternate;
+}
+
+@keyframes ws-pulse {
+  from { background: rgba(255, 42, 74, 0.88); }
+  to { background: rgba(42, 122, 255, 0.92); }
+}
+
+.ws-mode-banner {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  backdrop-filter: var(--ws-blur);
+  -webkit-backdrop-filter: var(--ws-blur);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+body.mobile-hud .ws-mode-banner {
+  display: none;
+}
+
+/* World Studio Collapsible Side Drawer */
+.ws-drawer {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  bottom: 16px;
+  width: min(376px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--ws-surface-strong);
+  border: 1px solid var(--ws-border);
+  backdrop-filter: var(--ws-blur);
+  -webkit-backdrop-filter: var(--ws-blur);
+  box-shadow: 0 22px 54px rgba(4, 6, 18, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+body.mobile-hud .ws-drawer {
+  top: 10px;
+  bottom: 10px;
+  right: 10px;
+  width: min(360px, calc(100vw - 20px));
+}
+
+.ws-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ws-drawer-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ws-accent);
+}
+
+.ws-drawer-title {
+  margin: 0;
+  font-family: "Anton", "Barlow Condensed", sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+  color: #ffffff;
+}
+
+.ws-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.ws-close-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Tab Strip */
+.ws-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.ws-tab {
+  flex: 1 1 auto;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ws-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.ws-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.ws-tab.active {
+  background: rgba(46, 230, 255, 0.18);
+  border-color: var(--ws-border-active);
+  color: #ffffff;
+}
+
+.ws-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 14px 18px;
+}
+
+.ws-sec-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--ws-muted);
+  margin-bottom: 8px;
+}
+
+.ws-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ws-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ws-card,
+.ws-tod-card,
+.ws-car-card {
+  width: 100%;
+  text-align: left;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ws-text);
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.ws-card:hover,
+.ws-tod-card:hover,
+.ws-car-card:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.ws-card.selected,
+.ws-tod-card.selected,
+.ws-car-card.selected {
+  background: linear-gradient(135deg, rgba(46, 230, 255, 0.2), rgba(255, 61, 139, 0.16));
+  border-color: var(--ws-border-active);
+  box-shadow: 0 0 0 1px rgba(46, 230, 255, 0.25) inset;
+}
+
+.ws-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ws-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+}
+
+.ws-card-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ws-muted);
+}
+
+.ws-key {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ws-accent);
+}
+
+/* Car & Character Cards */
+.ws-car-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.ws-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  flex-shrink: 0;
+}
+
+.ws-car-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ws-car-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ws-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--ws-amber);
+}
+
+.ws-stat-bars {
+  display: flex;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.ws-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ws-muted);
+  flex: 1;
+}
+
+.ws-stat i {
+  display: block;
+  flex: 1;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  font-style: normal;
+}
+
+.ws-stat b {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--ws-accent), var(--ws-coral));
+}
+
+/* Time-of-Day Preview Cards */
+.ws-tod-preview {
+  height: 36px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Segmented Density & Police Controls */
+.ws-seg-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+  gap: 6px;
+}
+
+.ws-seg-btn {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ws-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+}
+
+.ws-seg-btn.selected {
+  background: rgba(46, 230, 255, 0.22);
+  border-color: var(--ws-border-active);
+  color: #ffffff;
+}
+
+.ws-seg-danger.selected {
+  background: rgba(255, 59, 82, 0.34);
+  border-color: rgba(255, 76, 98, 0.85);
+  color: #ffffff;
+}
+
+.ws-row-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ws-action-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.ws-action-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.ws-action-btn.active {
+  background: rgba(46, 230, 255, 0.22);
+  border-color: var(--ws-border-active);
+}
+
+.ws-btn-danger {
+  background: rgba(255, 59, 82, 0.24);
+  border-color: rgba(255, 76, 98, 0.6);
+}
+
+.ws-btn-danger:hover {
+  background: rgba(255, 59, 82, 0.38);
+}
+
+/* Interactive Street Atlas Modal */
+.ws-atlas-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 8, 18, 0.62);
+  pointer-events: auto;
+}
+
+.ws-atlas-modal {
+  width: min(740px, 100%);
+  max-height: min(560px, calc(100vh - 32px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  background: var(--ws-surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: var(--ws-blur);
+  -webkit-backdrop-filter: var(--ws-blur);
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.ws-atlas-content {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 14px;
+  padding: 14px 16px 16px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ws-atlas-map {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ws-atlas-svg {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 360px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #101528 0%, #19132c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ws-atlas-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ws-muted);
+}
+
+.ws-atlas-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws-atlas-legend i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.ws-atlas-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.ws-search {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+
+.ws-search:focus {
+  border-color: var(--ws-accent);
+}
+
+.ws-landmark-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-right: 4px;
+}
+
+.ws-landmark-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ws-text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-landmark-item:hover {
+  background: rgba(46, 230, 255, 0.16);
+  border-color: var(--ws-border-active);
+}
+
+.ws-tp-tag {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ws-accent);
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .ws-atlas-content {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+  .ws-atlas-svg {
+    max-height: 220px;
+  }
+}
