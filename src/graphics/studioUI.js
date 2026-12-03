@@ -14,18 +14,31 @@ export function buildStudioUISource() {
 
   const tod=__WORLD_STORE(s=>s.tod);
   const carPreset=__WORLD_STORE(s=>s.carPreset);
+  const carCustomPaint=__WORLD_STORE(s=>s.carCustomPaint);
+  const carTrim=__WORLD_STORE(s=>s.carTrim);
+  const carWheel=__WORLD_STORE(s=>s.carWheel);
+  const carUnderglow=__WORLD_STORE(s=>s.carUnderglow);
   const charPreset=__WORLD_STORE(s=>s.charPreset);
+  const charFemale=__WORLD_STORE(s=>s.charFemale);
+  const charSeed=__WORLD_STORE(s=>s.charSeed);
   const npcDensity=__WORLD_STORE(s=>s.npcDensity);
   const trafficDensity=__WORLD_STORE(s=>s.trafficDensity);
   const policeMode=__WORLD_STORE(s=>s.policeMode);
   const sirenOn=__WORLD_STORE(s=>s.sirenOn);
+  const showSignals=__WORLD_STORE(s=>s.showSignals);
+  const showProps=__WORLD_STORE(s=>s.showProps);
+  const showTrees=__WORLD_STORE(s=>s.showTrees);
+  const audioVolume=__WORLD_STORE(s=>s.audioVolume);
+  const fps=__WORLD_STORE(s=>s.fps);
+  const activeVehicles=__WORLD_STORE(s=>s.activeVehicles);
+  const activePeds=__WORLD_STORE(s=>s.activePeds);
   const studioOpen=__WORLD_STORE(s=>s.studioOpen);
   const atlasOpen=__WORLD_STORE(s=>s.atlasOpen);
   const activeTab=__WORLD_STORE(s=>s.activeTab);
+  const soundOn=__WORLD_STORE(s=>s.soundOn);
 
   const[search,setSearch]=O.useState("");
   const[mapTick,setMapTick]=O.useState(0);
-  const[soundOn,setSoundOn]=O.useState(()=>!!Hw.on);
 
   O.useEffect(()=>{
     document.body.classList.toggle("ws-studio-open",studioOpen);
@@ -85,6 +98,7 @@ export function buildStudioUISource() {
       ]}),
       b.jsxs("div",{className:"ws-dock-mode",children:[
         b.jsx("span",{className:"ws-dock-mode-lbl",children:curMode.label.toUpperCase()}),
+        b.jsx("span",{className:"ws-fps-pill",children:fps+" FPS"}),
         (policeMode==="chase"||stars>=1)&&b.jsx("span",{className:"ws-chase-flag",children:"PURSUIT"})
       ]})
     ]}),
@@ -133,23 +147,50 @@ export function buildStudioUISource() {
               b.jsx("div",{className:"ws-card-sub",children:m.desc})
             ]
           },m.id))}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"CHOOSE VEHICLE · BEACH ENTRY"}),
+          b.jsxs("div",{className:"ws-grid-2",children:[
+            b.jsxs("button",{type:"button",className:\`ws-card \${carPreset==="hero_glb"?"selected":""}\`,"data-quick-car":"hero_glb",onClick:()=>window.__WORLD_API.enterVehicle("hero_glb"),children:[
+              b.jsx("div",{className:"ws-card-title",children:"Previous Car"}),
+              b.jsx("div",{className:"ws-card-sub",children:"Origin Coupe (GLB)"})
+            ]}),
+            b.jsxs("button",{type:"button",className:\`ws-card \${carPreset==="taxi"?"selected":""}\`,"data-quick-car":"taxi",onClick:()=>window.__WORLD_API.enterVehicle("taxi"),children:[
+              b.jsx("div",{className:"ws-card-title",children:"Latest Taxi"}),
+              b.jsx("div",{className:"ws-card-sub",children:"NYC Yellow Taxi"})
+            ]})
+          ]}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"CHOOSE CHARACTER · BEACH ENTRY"}),
+          b.jsxs("div",{className:"ws-grid-2",children:[
+            b.jsxs("button",{type:"button",className:\`ws-card \${charPreset==="protagonist_glb"?"selected":""}\`,"data-quick-char":"protagonist_glb",onClick:()=>window.__WORLD_API.setCharPreset("protagonist_glb"),children:[
+              b.jsx("div",{className:"ws-card-title",children:"Previous Hero"}),
+              b.jsx("div",{className:"ws-card-sub",children:"Origin Protagonist (GLB)"})
+            ]}),
+            b.jsxs("button",{type:"button",className:\`ws-card \${charPreset==="nyc_classic"?"selected":""}\`,"data-quick-char":"nyc_classic",onClick:()=>window.__WORLD_API.setCharPreset("nyc_classic"),children:[
+              b.jsx("div",{className:"ws-card-title",children:"Latest Human"}),
+              b.jsx("div",{className:"ws-card-sub",children:"15-Bone NYC Citizen"})
+            ]})
+          ]}),
           b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"QUICK ACTIONS"}),
           b.jsxs("div",{className:"ws-row-actions",children:[
             b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.ringBell(),children:"Ring Bike Bell"}),
             b.jsx("button",{type:"button",className:\`ws-action-btn \${sirenOn?"active":""}\`,onClick:()=>window.__WORLD_API.toggleSiren(),children:sirenOn?"Stop Siren":"Police Siren"}),
-            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>{const on=Hw.toggle();setSoundOn(on);fI.getState().showToast(on?"SOUND ON":"SOUND OFF")},children:soundOn?"Audio: ON":"Audio: MUTED"}),
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${soundOn?"active":""}\`,"data-testid":"studio-audio-btn",onClick:()=>window.__WORLD_API.toggleAudio(),children:soundOn?"Audio: ON":"Audio: MUTED (M)"}),
             b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>__WORLD_STORE.getState().setAtlasOpen(!0),children:"Open Street Atlas"})
           ]})
         ]}),
 
         /* TAB 2: GARAGE / CAR SELECTOR */
         activeTab==="garage"&&b.jsxs("div",{className:"ws-section",children:[
-          b.jsx("div",{className:"ws-sec-label",children:"SELECT VEHICLE (6 MODELS)"}),
+          b.jsx("div",{className:"ws-sec-label",children:"FEATURED · PREVIOUS CAR & LATEST TAXI"}),
+          b.jsxs("div",{className:"ws-row-actions",style:{marginBottom:"10px"},children:[
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${mode==="car"?"active":""}\`,onClick:()=>window.__WORLD_API.enterVehicle(),children:"Drive Car (2)"}),
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${mode==="foot"?"active":""}\`,onClick:()=>window.__WORLD_API.setMode("foot"),children:"Walk Beside Car (1)"})
+          ]}),
+          b.jsx("div",{className:"ws-sec-label",children:"ALL VEHICLES (10 MODELS)"}),
           b.jsx("div",{className:"ws-list",children:__WORLD_DATA.cars.map(c=>b.jsxs("button",{
             type:"button",
             "data-car":c.id,
             className:\`ws-car-card \${carPreset===c.id?"selected":""}\`,
-            onClick:()=>{window.__WORLD_API.setCarPreset(c.id);if(mode!=="car")window.__WORLD_API.setMode("car")},
+            onClick:()=>window.__WORLD_API.enterVehicle(c.id),
             children:[
               b.jsx("span",{className:"ws-swatch",style:{background:c.paint,boxShadow:\`0 0 12px \${c.underglow}55\`}}),
               b.jsxs("div",{className:"ws-car-info",children:[
@@ -164,15 +205,37 @@ export function buildStudioUISource() {
               ]})
             ]
           },c.id))}),
-          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"12px"},children:[
-            b.jsx("button",{type:"button",className:\`ws-action-btn \${underglow?"active":""}\`,onClick:()=>fI.getState().toggleUnderglow(),children:underglow?"Underglow: ON":"Underglow: OFF"}),
-            curCar.attachment==="police"&&b.jsx("button",{type:"button",className:\`ws-action-btn \${sirenOn?"active":""}\`,onClick:()=>window.__WORLD_API.toggleSiren(),children:sirenOn?"Lightbar: CODE 3":"Lightbar: CRUISE"})
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"12px"},children:"PAINT FINISH"}),
+          b.jsxs("div",{className:"ws-swatch-row",children:[
+            b.jsx("button",{type:"button",className:\`ws-paint-chip \${carCustomPaint===null?"selected":""}\`,title:"Factory Paint",onClick:()=>__WORLD_STORE.getState().setCarOption({carCustomPaint:null}),children:"AUTO"}),
+            [{h:0x14171c,c:"#14171c",n:"Obsidian"},{h:0xf2f4f7,c:"#f2f4f7",n:"Alpine"},{h:0x8f1a1d,c:"#8f1a1d",n:"Crimson"},{h:0x1d3b6c,c:"#1d3b6c",n:"Manhattan Blue"},{h:0xffbe14,c:"#ffbe14",n:"Medallion Yellow"},{h:0x168052,c:"#168052",n:"Emerald"},{h:0xff4d1c,c:"#ff4d1c",n:"Sunset Orange"}].map(p=>b.jsx("button",{
+              type:"button",
+              title:p.n,
+              className:\`ws-paint-dot \${carCustomPaint===p.h?"selected":""}\`,
+              style:{background:p.c},
+              onClick:()=>{fI.setState({paint:0});__WORLD_STORE.getState().setCarOption({carCustomPaint:p.h})}
+            },p.h))
+          ]}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"10px"},children:"TRIM & ALLOY WHEELS"}),
+          b.jsxs("div",{className:"ws-seg-row",children:[
+            [{v:0,l:"CHROME"},{v:1,l:"SATIN"},{v:2,l:"BLACKOUT"}].map(t=>b.jsx("button",{type:"button",className:\`ws-seg-btn \${(carTrim??curCar.trim)===t.v?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setCarOption({carTrim:t.v}),children:t.l},t.v))
+          ]}),
+          b.jsxs("div",{className:"ws-seg-row",style:{marginTop:"6px"},children:[
+            [{v:0,l:"5-SPOKE"},{v:1,l:"TURBINE"},{v:2,l:"SPLIT-7"},{v:3,l:"STEALTH"}].map(w=>b.jsx("button",{type:"button",className:\`ws-seg-btn \${(carWheel??curCar.wheel)===w.v?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setCarOption({carWheel:w.v}),children:w.l},w.v))
+          ]}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"10px"},children:"UNDERGLOW & CONTROLS"}),
+          b.jsxs("div",{className:"ws-seg-row",children:[
+            [{v:"none",l:"OFF"},{v:"cyan",l:"CYAN"},{v:"magenta",l:"PINK"},{v:"amber",l:"GOLD"},{v:"emerald",l:"MINT"}].map(u=>b.jsx("button",{type:"button",className:\`ws-seg-btn \${carUnderglow===u.v?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setCarOption({carUnderglow:u.v}),children:u.l},u.v))
+          ]}),
+          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"10px"},children:[
+            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.honkCar(),children:"Horn (H)"}),
+            curCar.attachment==="police"&&b.jsx("button",{type:"button",className:\`ws-action-btn \${sirenOn?"active":""}\`,onClick:()=>window.__WORLD_API.toggleSiren(),children:sirenOn?"Siren: CODE 3":"Siren: OFF"})
           ]})
         ]}),
 
         /* TAB 3: CHARACTER SELECTOR */
         activeTab==="character"&&b.jsxs("div",{className:"ws-section",children:[
-          b.jsx("div",{className:"ws-sec-label",children:"SELECT CHARACTER OUTFIT (5 STYLES)"}),
+          b.jsx("div",{className:"ws-sec-label",children:"SELECT CHARACTER (7 OPTIONS)"}),
           b.jsx("div",{className:"ws-list",children:__WORLD_DATA.chars.map(ch=>b.jsxs("button",{
             type:"button",
             "data-char":ch.id,
@@ -182,13 +245,19 @@ export function buildStudioUISource() {
               b.jsx("span",{className:"ws-swatch",style:{background:ch.swatch,boxShadow:\`0 0 10px \${ch.accent}66\`}}),
               b.jsxs("div",{className:"ws-car-info",children:[
                 b.jsx("div",{className:"ws-card-title",children:ch.label}),
-                b.jsx("div",{className:"ws-card-sub",children:ch.role+" · Updates On-Foot & Bike Rider"})
+                b.jsx("div",{className:"ws-card-sub",children:ch.role})
               ]})
             ]
           },ch.id))}),
-          b.jsx("div",{className:"ws-row-actions",style:{marginTop:"12px"},children:
-            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.setMode("foot"),children:"Inspect Character On Foot"})
-          })
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"12px"},children:"15-BONE RIG APPEARANCE"}),
+          b.jsxs("div",{className:"ws-seg-row",children:[
+            b.jsx("button",{type:"button",className:\`ws-seg-btn \${!charFemale?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setCharOption({charFemale:!1}),children:"STYLE A"}),
+            b.jsx("button",{type:"button",className:\`ws-seg-btn \${charFemale?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setCharOption({charFemale:!0}),children:"STYLE B"})
+          ]}),
+          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"10px"},children:[
+            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>__WORLD_STORE.getState().randomizeCharSeed(),children:"Reroll Appearance (#"+Math.floor(charSeed)+")"}),
+            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.setMode("foot"),children:"Inspect On Foot"})
+          ]})
         ]}),
 
         /* TAB 4: TIME-OF-DAY & GRAPHICS */
@@ -205,10 +274,16 @@ export function buildStudioUISource() {
               b.jsx("div",{className:"ws-card-sub",children:tp.subtitle})
             ]
           },tp.id))}),
-          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"RENDERING & AUDIO"}),
-          b.jsxs("div",{className:"ws-row-actions",children:[
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"60 FPS ENGINE & SPATIAL AUDIO"}),
+          b.jsx("div",{className:"ws-telemetry-bar",children:fps+" FPS · "+activeVehicles+" Vehicles · "+activePeds+" Pedestrians"}),
+          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"8px"},children:[
             b.jsx("button",{type:"button",className:\`ws-action-btn \${quality==="ultra"?"active":""}\`,onClick:()=>fI.getState().cycleQuality(),children:"Quality: "+quality.toUpperCase()}),
-            b.jsx("button",{type:"button",className:\`ws-action-btn \${soundOn?"active":""}\`,onClick:()=>{const on=Hw.toggle();setSoundOn(on);fI.getState().showToast(on?"SOUND ON":"SOUND OFF")},children:soundOn?"Sound: ON":"Sound: OFF"})
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${soundOn?"active":""}\`,onClick:()=>window.__WORLD_API.toggleAudio(),children:soundOn?"Spatial Audio: ON":"Spatial Audio: OFF (M)"})
+          ]}),
+          b.jsxs("div",{className:"ws-slider-row",children:[
+            b.jsx("span",{children:"Audio Mix"}),
+            b.jsx("input",{type:"range",min:"0",max:"1",step:"0.05",value:audioVolume,onChange:e=>__WORLD_STORE.getState().setAudioVolume(e.target.value)}),
+            b.jsx("span",{children:Math.round(audioVolume*100)+"%"})
           ]})
         ]}),
 
@@ -229,7 +304,7 @@ export function buildStudioUISource() {
 
         /* TAB 6: LIVING SIDEWALKS, TRAFFIC & POLICE AI */
         activeTab==="city"&&b.jsxs("div",{className:"ws-section",children:[
-          b.jsx("div",{className:"ws-sec-label",children:"LIVING SIDEWALKS (ANIMATED NPCS)"}),
+          b.jsx("div",{className:"ws-sec-label",children:"LIVING SIDEWALKS (15-BONE NPCS & RAGDOLLS)"}),
           b.jsx("div",{className:"ws-seg-row",children:densityOpts.map(lvl=>b.jsx("button",{
             type:"button",
             "data-npc":lvl,
@@ -238,7 +313,7 @@ export function buildStudioUISource() {
             children:lvl.toUpperCase()
           },lvl))}),
 
-          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"YELLOW CABS & METRO BUSES"}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"200 LOFTED CARS & 12 MTA BUSES"}),
           b.jsx("div",{className:"ws-seg-row",children:densityOpts.map(lvl=>b.jsx("button",{
             type:"button",
             "data-traffic":lvl,
@@ -247,15 +322,22 @@ export function buildStudioUISource() {
             children:lvl.toUpperCase()
           },lvl))}),
 
-          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"VCPD POLICE UNITS & PURSUIT AI"}),
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"NYPD POLICE CRUISERS & PURSUIT AI"}),
           b.jsxs("div",{className:"ws-seg-row",children:[
             b.jsx("button",{type:"button","data-police":"off",className:\`ws-seg-btn \${policeMode==="off"?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setPoliceMode("off"),children:"OFF"}),
             b.jsx("button",{type:"button","data-police":"patrol",className:\`ws-seg-btn \${policeMode==="patrol"?"selected":""}\`,onClick:()=>__WORLD_STORE.getState().setPoliceMode("patrol"),children:"PATROL"}),
-            b.jsx("button",{type:"button","data-police":"chase",className:\`ws-seg-btn ws-seg-danger \${policeMode==="chase"?"selected":""}\`,onClick:()=>window.__WORLD_API.triggerPoliceChase(),children:"CHASE"})
+            b.jsx("button",{type:"button","data-police":"chase",className:\`ws-seg-btn ws-seg-danger \${policeMode==="chase"?"selected":""}\`,onClick:()=>window.__WORLD_API.triggerPoliceChase(),children:"PURSUIT"})
           ]}),
-          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"12px"},children:[
-            b.jsx("button",{type:"button",className:"ws-action-btn ws-btn-danger",onClick:()=>window.__WORLD_API.triggerPoliceChase(),children:"Trigger 3-Star Pursuit"}),
-            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.clearWanted(),children:"Clear Wanted Level"})
+          b.jsxs("div",{className:"ws-row-actions",style:{marginTop:"10px"},children:[
+            b.jsx("button",{type:"button",className:"ws-action-btn ws-btn-danger",onClick:()=>window.__WORLD_API.spawnPoliceBackup(),children:"Dispatch NYPD Backup"}),
+            b.jsx("button",{type:"button",className:"ws-action-btn",onClick:()=>window.__WORLD_API.clearWanted(),children:"Clear Wanted"})
+          ]}),
+
+          b.jsx("div",{className:"ws-sec-label",style:{marginTop:"14px"},children:"LIVING STREET DETAILS & TREES"}),
+          b.jsxs("div",{className:"ws-row-actions",children:[
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${showSignals?"active":""}\`,onClick:()=>__WORLD_STORE.getState().setStreetToggle("showSignals",!showSignals),children:showSignals?"Signals: ON":"Signals: OFF"}),
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${showProps?"active":""}\`,onClick:()=>__WORLD_STORE.getState().setStreetToggle("showProps",!showProps),children:showProps?"Carts & Props: ON":"Props: OFF"}),
+            b.jsx("button",{type:"button",className:\`ws-action-btn \${showTrees?"active":""}\`,onClick:()=>__WORLD_STORE.getState().setStreetToggle("showTrees",!showTrees),children:showTrees?"Trees: ON":"Trees: OFF"})
           ]})
         ]})
       ]})

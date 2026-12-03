@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-export const ALLOWED_STATIC_DIRS = ['/assets', '/draco', '/hdri', '/models'];
+export const ALLOWED_STATIC_DIRS = ['/assets', '/draco', '/hdri', '/models', '/src'];
 
 export const ALLOWED_ROOT_FILES = new Set([
   '/index.html',

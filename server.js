@@ -24,6 +24,9 @@ export function createApp(rootDir = __dirname) {
       if (mime) {
         res.setHeader('Content-Type', mime);
       }
+      if (/\.(?:html|js|css)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-store');
+      }
     },
   };
 
@@ -54,6 +57,7 @@ export function createApp(rootDir = __dirname) {
     }
 
     if (isSpaRoute(normalized)) {
+      res.setHeader('Cache-Control', 'no-store');
       res.sendFile(path.join(rootDir, 'index.html'));
       return;
     }

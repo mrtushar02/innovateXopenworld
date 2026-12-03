@@ -652,3 +652,288 @@ body.mobile-hud .ws-drawer {
     max-height: 220px;
   }
 }
+
+/* Paint finishes, FPS & Telemetry Bar, Audio Slider */
+.ws-fps-pill {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.ws-swatch-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ws-paint-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ws-text);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ws-paint-chip.selected {
+  border-color: var(--ws-accent);
+  background: rgba(46, 230, 255, 0.2);
+}
+
+.ws-paint-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.ws-paint-dot.selected {
+  transform: scale(1.16);
+  border-color: #2ee6ff;
+  box-shadow: 0 0 10px rgba(46, 230, 255, 0.7);
+}
+
+.ws-telemetry-bar {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 24, 42, 0.7);
+  border: 1px solid rgba(46, 230, 255, 0.24);
+  font-size: 12px;
+  font-weight: 700;
+  color: #a5f3fc;
+  text-align: center;
+}
+
+.ws-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ws-muted);
+}
+
+.ws-slider-row input[type='range'] {
+  flex: 1;
+  accent-color: #2ee6ff;
+}
+
+/* slop-newyork Radar Minimap & Interactive Full-Screen Street Atlas */
+#minimap-card {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 950;
+  width: 172px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(10, 15, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  user-select: none;
+  color: #f8fafc;
+  font-family: inherit;
+}
+
+#minimap-canvas {
+  display: block;
+  width: 164px;
+  height: 164px;
+  border-radius: 10px;
+}
+
+#minimap-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+
+#minimap-street-label {
+  margin-top: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e2e8f0;
+}
+
+#fullmap-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2400;
+  background: rgba(6, 10, 22, 0.76);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: #f8fafc;
+  font-family: inherit;
+}
+
+#fullmap-modal.hidden {
+  display: none;
+}
+
+#fullmap-panel {
+  width: min(980px, 95vw);
+  height: min(720px, 90vh);
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  background: #0d1424;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+#fullmap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.fullmap-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fullmap-title-wrap strong {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+#fullmap-counts {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+#fullmap-search {
+  flex: 1;
+  max-width: 280px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(0, 0, 0, 0.35);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.fullmap-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.fullmap-actions button {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fullmap-actions button:hover {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.22);
+}
+
+#fullmap-canvas-wrap {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  cursor: grab;
+}
+
+#fullmap-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+#fullmap-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#fullmap-search-results {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(340px, 85%);
+  display: none;
+  flex-direction: column;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+#fullmap-search-results .atlas-item {
+  display: block;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: transparent;
+  color: #e2e8f0;
+  text-align: left;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#fullmap-search-results .atlas-item:hover {
+  background: rgba(56, 189, 248, 0.2);
+}
+
+#fullmap-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 16px;
+  font-size: 12px;
+  color: #94a3b8;
+  background: rgba(15, 23, 42, 0.92);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+@media (max-width: 760px) {
+  #minimap-card {
+    display: none;
+  }
+}

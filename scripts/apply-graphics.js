@@ -57,6 +57,23 @@ export function applyGraphicsPatches(origJs) {
   const [ar, ag, ab] = GTA6_CONFIG.fogAwayRgb;
   const [sr, sg, sb] = GTA6_CONFIG.fogSunRgb;
 
+  // 0. Expose Three.js r169 namespace, mergeGeometries, and city grid oC for src/slop modules
+  js = replaceExact(
+    js,
+    'EXPOSE_IX_GLOBALS',
+    'const oC=T5(),na=',
+    'const oC=T5(),__ixExpose=(window.__IX_THREE=tP,window.__IX_MERGE_GEOMETRIES=Le,window.__IX_CITY=oC),na=',
+  );
+
+  // 0b. Replace legacy Rapier placeholder traffic rV with null (slop-newyork 200-car + bus + NPC crowd runs instead)
+  js = replaceBetween(
+    js,
+    'DISABLE_LEGACY_RV_TRAFFIC',
+    'function rV(){',
+    'class lV{',
+    'function rV(){return null}',
+  );
+
   // 1. GTA 6 low golden-hour sun direction (dynamically modulated by TimeOfDayController)
   js = replaceExact(
     js,
@@ -117,7 +134,21 @@ export function applyGraphicsPatches(origJs) {
     js,
     'HERO_CAR_EXTRAS',
     'b.jsx(q5,{parts:B,rig:A,paintColor:i,underglow:e}),',
-    'b.jsx(q5,{parts:B,rig:A,paintColor:i,underglow:e}),b.jsx(HeroCarExtras,{size:B.size}),',
+    'b.jsx("group",{ref:el=>{__WORLD_RUNTIME.heroCarGroupRef=el},visible:__carId==="hero_glb",children:[b.jsx(q5,{parts:B,rig:A,paintColor:i,underglow:e}),b.jsx(HeroCarExtras,{size:B.size})]}),',
+  );
+
+  js = replaceExact(
+    js,
+    'SLOP_HERO_CAR_PHYSICS_GATE',
+    'qk(Q=>{const E=g.current;if(!E)return;const n=Q.timestep,',
+    'qk(Q=>{const E=g.current;if(!E||(window.__SLOP_ACTIVE&&__WORLD_STORE.getState().carPreset!=="hero_glb"))return;const n=Q.timestep,',
+  );
+
+  js = replaceExact(
+    js,
+    'SLOP_HERO_CAR_FRAME_GATE',
+    'Wg((Q,E)=>{const n=g.current;if(!n)return;const a=n.translation(),r=n.rotation();xA.pos.set(a.x,a.y,a.z),',
+    'Wg((Q,E)=>{const n=g.current;if(!n||(window.__SLOP_ACTIVE&&__WORLD_STORE.getState().carPreset!=="hero_glb"))return;const a=n.translation(),r=n.rotation();xA.pos.set(a.x,a.y,a.z),',
   );
 
   js = replaceExact(
@@ -133,6 +164,41 @@ export function applyGraphicsPatches(origJs) {
     'PROTAGONIST_HOOK',
     'return O.useEffect(()=>(XI.body=g.current,XI.pos.copy(st.pos),XI.yaw=st.yaw,E("Idle",0),',
     'return O.useEffect(()=>{__WORLD_RUNTIME.protagonistScene=i;__WORLD_RUNTIME.protagonistGroupRef=A.current;const cp=__WORLD_DATA.chars.find(c=>c.id===__WORLD_STORE.getState().charPreset);cp&&__applyCharacterStyle(cp)},[i]),O.useEffect(()=>(XI.body=g.current,XI.pos.copy(st.pos),XI.yaw=st.yaw,E("Idle",0),',
+  );
+
+  js = replaceExact(
+    js,
+    'SLOP_PROTAGONIST_GATE',
+    'Wg((n,a)=>{const r=Math.min(a,.1),l=g.current,h=fI.getState();if(!l||h.mode!=="foot")return;',
+    'Wg((n,a)=>{const r=Math.min(a,.1),l=g.current,h=fI.getState();if(!l||h.mode!=="foot")return;if(window.__SLOP_ACTIVE&&__WORLD_STORE.getState().charPreset!=="protagonist_glb"){if(A.current)A.current.visible=!1;return}else if(A.current){A.current.visible=!0}',
+  );
+
+  js = replaceExact(
+    js,
+    'SLOP_PROTAGONIST_ENTERING_GATE',
+    'qk(()=>{const n=g.current;if(!n||fI.getState().mode!=="foot")return;',
+    'qk(()=>{const n=g.current;if(!n||fI.getState().mode!=="foot"||(window.__SLOP_ACTIVE&&__WORLD_STORE.getState().charPreset!=="protagonist_glb"))return;',
+  );
+
+  js = replaceExact(
+    js,
+    'TITLE_CLICK_ADVANCE',
+    'return b.jsxs("div",{className:`title-screen phase-${g} ${A?"":"clean"}`,children:[',
+    'return b.jsxs("div",{className:`title-screen phase-${g} ${A?"":"clean"}`,onClick:()=>{const{phase:p,setPhase:sp}=fI.getState();p==="intro"?sp("swoop"):(p==="ready"||p==="swoop")&&sp("playing")},children:[',
+  );
+
+  js = replaceExact(
+    js,
+    'MINIMAP_INSIDE_RING_ATLAS',
+    'b.jsx("div",{className:"hud-bl",children:b.jsx("div",{className:"minimap-ring",children:b.jsx(sX,{})})})',
+    'b.jsx("div",{className:"hud-bl",children:b.jsxs("div",{className:"minimap-ring",role:"button",title:"Click or press TAB to open Street Atlas",onClick:()=>__WORLD_STORE.getState().toggleAtlas(),style:{position:"relative",cursor:"pointer",overflow:"hidden"},children:[b.jsx(sX,{}),b.jsx("div",{id:"ix-minimap-atlas-badge",style:{position:"absolute",top:"10px",left:"50%",transform:"translateX(-50%)",padding:"2px 8px",borderRadius:"999px",background:"rgba(9,13,24,0.82)",border:"1px solid rgba(56,189,248,0.5)",color:"#e0f2fe",fontSize:"9px",fontWeight:"700",letterSpacing:"0.08em",pointerEvents:"none",whiteSpace:"nowrap"},children:"ATLAS [TAB]"}),b.jsx("div",{id:"ix-minimap-street",style:{position:"absolute",bottom:"11px",left:"50%",transform:"translateX(-50%)",maxWidth:"78%",padding:"2px 8px",borderRadius:"999px",background:"rgba(9,13,24,0.84)",color:"#f8fafc",fontSize:"9px",fontWeight:"600",letterSpacing:"0.03em",pointerEvents:"none",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"},children:"Ocean Drive · Beachfront"})]})})',
+  );
+
+  js = replaceExact(
+    js,
+    'MINIMAP_SLOP_TRAFFIC_DOTS',
+    'for(const p of OE)I.beginPath(),I.arc(p.pos.x,p.pos.z,3.2/e*(E/200),0,Math.PI*2),I.fill();if(I.restore(),Be.active)',
+    'for(const p of OE)I.beginPath(),I.arc(p.pos.x,p.pos.z,3.2/e*(E/200),0,Math.PI*2),I.fill();const __sm=window.__SLOP_MGR;if(__sm&&__sm.trafficSystem){const __pt=performance.now()*.008;for(const v of __sm.trafficSystem.cars){if(!v.edge)continue;I.fillStyle=v.isPolice?(Math.sin(__pt)>0?"#ff3355":"#38bdf8"):v.bodyType==="taxi"?"#facc15":"#cbd5e1";I.beginPath(),I.arc(v.x,v.z,(v.isPolice?3.4:2.2)/e*(E/200),0,Math.PI*2),I.fill()}for(const v of __sm.trafficSystem.buses){if(!v.edge)continue;I.fillStyle="#60a5fa";I.beginPath(),I.arc(v.x,v.z,3.6/e*(E/200),0,Math.PI*2),I.fill()}}if(__sm&&__sm.mapSystem&&__sm.mapSystem.waypoint){const wp=__sm.mapSystem.waypoint;I.strokeStyle="#38bdf8",I.lineWidth=2/e*(E/200),I.setLineDash([4/e,3/e]),I.beginPath(),I.moveTo(r.x,r.z),I.lineTo(wp.x,wp.z),I.stroke(),I.setLineDash([]),I.fillStyle="#f59e0b",I.beginPath(),I.arc(wp.x,wp.z,4.5/e*(E/200),0,Math.PI*2),I.fill()}if(I.restore(),Be.active)',
   );
 
   // 8. Analog 360-deg walking input bridge for protagonist on mobile

@@ -15,6 +15,7 @@ test('allows expected static bundle and 3D asset paths', () => {
   assert.equal(isAllowedStaticPath('/hdri/blouberg_sunrise_2_1k.hdr'), true);
   assert.equal(isAllowedStaticPath('/models/hero-car.glb'), true);
   assert.equal(isAllowedStaticPath('/models/landmarks/giet-campus.glb'), true);
+  assert.equal(isAllowedStaticPath('/src/slop/slopManager.js'), true);
   assert.equal(isAllowedStaticPath('/nx.png'), true);
 });
 

@@ -64,6 +64,7 @@ export function buildExtendedCameraSource() {
       In.set(XI.pos.x+F*2-v*.55,1.42,XI.pos.z+v*2+F*.55);
       if(c==="playing"||c==="ready"){
         l(ra.set(XI.pos.x,1.6,XI.pos.z),Ce);
+        if(rt&&rt.camSnap){A.position.copy(Ce);C.current.copy(In);rt.camSnap=!1;}
         A.position.lerp(Ce,1-Math.exp(-6*D));
         C.current.lerp(In,1-Math.exp(-10*D));
         A.lookAt(C.current);
@@ -199,6 +200,7 @@ export function buildExtendedCameraSource() {
       }
     }
 
+    if(rt&&rt.camSnap){if(y==="chase"){A.position.copy(Ce);C.current.copy(In);}rt.camSnap=!1;}
     const J=Math.max(0,1-(qB.t-xA.lastCrash)/.45);
     const U=(modeNow==="car"&&xA.boosting&&y!=="roadside"?.04:0)+J*.35;
     U>0&&A.position.add(Et.set((Math.random()-.5)*U,(Math.random()-.5)*U,(Math.random()-.5)*U));
@@ -247,12 +249,26 @@ window.__WORLD_RUNTIME=__WORLD_RUNTIME;
 
 const __WORLD_STORE=mW((set,get)=>({
   tod:"golden",
-  carPreset:"vice_gt",
-  charPreset:"leonida_explorer",
+  carPreset:"hero_glb",
+  carCustomPaint:null,
+  carTrim:null,
+  carWheel:null,
+  carUnderglow:"none",
+  charPreset:"protagonist_glb",
+  charFemale:!1,
+  charSeed:4.2,
+  soundOn:!1,
   npcDensity:"med",
   trafficDensity:"med",
   policeMode:"patrol",
   sirenOn:!1,
+  showSignals:!0,
+  showProps:!0,
+  showTrees:!0,
+  audioVolume:.65,
+  fps:60,
+  activeVehicles:0,
+  activePeds:0,
   studioOpen:!1,
   atlasOpen:!1,
   activeTab:"modes",
@@ -267,17 +283,88 @@ const __WORLD_STORE=mW((set,get)=>({
     get().setTod(next.id);
   },
   setCarPreset:id=>{
+    const prevId=get().carPreset;
     const p=__WORLD_DATA.cars.find(x=>x.id===id)||__WORLD_DATA.cars[0];
+    const slopCar=window.__SLOP_MGR?.controllerManager?.entities?.car;
     __WORLD_RUNTIME.carHandling={speedMul:p.speedMul,accelMul:p.accelMul,gripMul:p.gripMul};
     fI.setState({paint:0});
-    set({carPreset:p.id,sirenOn:p.attachment==="police"?get().sirenOn:!1});
+    if(prevId!=="hero_glb"&&p.id==="hero_glb"){
+      const ex=slopCar?slopCar.position.x:xA.pos.x;
+      const ez=slopCar?slopCar.position.z:xA.pos.z;
+      const eh=slopCar?slopCar.heading:xA.yaw;
+      xA.pos.set(ex,.2,ez);
+      xA.yaw=eh;
+      xA.speed=0;
+      if(xA.body){
+        xA.body.setTranslation({x:ex,y:.6,z:ez},!0);
+        xA.body.setLinvel({x:0,y:0,z:0},!0);
+        xA.body.setAngvel({x:0,y:0,z:0},!0);
+        xA.body.setEnabled(!0);
+      }
+      if(__WORLD_RUNTIME.heroCarGroupRef)__WORLD_RUNTIME.heroCarGroupRef.visible=!0;
+    }else if(p.id!=="hero_glb"){
+      if(slopCar){
+        slopCar.position.set(xA.pos.x,0,xA.pos.z);
+        slopCar.prevX=xA.pos.x;
+        slopCar.prevZ=xA.pos.z;
+        slopCar.heading=xA.yaw;
+        slopCar.speed=xA.speed||0;
+      }
+      if(xA.body)xA.body.setEnabled(!1);
+      if(__WORLD_RUNTIME.heroCarGroupRef)__WORLD_RUNTIME.heroCarGroupRef.visible=!1;
+    }
+    set({
+      carPreset:p.id,
+      carCustomPaint:null,
+      carTrim:null,
+      carWheel:null,
+      sirenOn:p.attachment==="police"?!0:get().sirenOn,
+    });
     fI.getState().showToast("CAR · "+p.label.toUpperCase());
   },
+  setCarOption:partial=>set(partial),
   setCharPreset:id=>{
+    const prevId=get().charPreset;
     const p=__WORLD_DATA.chars.find(x=>x.id===id)||__WORLD_DATA.chars[0];
+    const slopMgr=window.__SLOP_MGR;
+    const slopPerson=slopMgr?.controllerManager?.entities?.person;
+    if(prevId!=="protagonist_glb"&&p.id==="protagonist_glb"){
+      const px=slopPerson?slopPerson.position.x:XI.pos.x;
+      const pz=slopPerson?slopPerson.position.z:XI.pos.z;
+      const ph=slopPerson?slopPerson.heading:XI.yaw;
+      XI.pos.set(px,0,pz);
+      XI.yaw=ph;
+      XI.speed=0;
+      if(XI.body){
+        XI.body.setTranslation({x:px,y:.95,z:pz},!0);
+        XI.body.setLinvel({x:0,y:0,z:0},!0);
+        XI.body.setEnabled(fI.getState().mode==="foot");
+      }
+      if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=fI.getState().mode==="foot";
+    }else if(p.id!=="protagonist_glb"){
+      if(slopPerson&&slopMgr?.controllerManager){
+        const cm=slopMgr.controllerManager;
+        const px=XI.pos.x,pz=XI.pos.z;
+        const gy=cm.getGroundHeight(px,pz,"person");
+        slopPerson.position.set(px,gy,pz);
+        slopPerson.prevX=px;
+        slopPerson.prevZ=pz;
+        slopPerson.heading=XI.yaw;
+        slopPerson.speed=XI.speed||0;
+        slopPerson.rig?.reset?.(px,pz,XI.yaw,(c,x,z)=>c.getGroundHeight(x,z,"person"),cm);
+      }
+      if(XI.body)XI.body.setEnabled(!1);
+      if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=!1;
+    }
     set({charPreset:p.id});
     __applyCharacterStyle(p);
     fI.getState().showToast("CHARACTER · "+p.label.toUpperCase());
+  },
+  setCharOption:partial=>set(partial),
+  randomizeCharSeed:()=>{
+    const next=Math.round((Math.random()*90+1)*10)/10;
+    set({charSeed:next});
+    fI.getState().showToast("CHARACTER STYLE SEED · #"+Math.floor(next));
   },
   setNpcDensity:v=>{set({npcDensity:v});fI.getState().showToast("PEDESTRIANS · "+v.toUpperCase())},
   setTrafficDensity:v=>{set({trafficDensity:v});fI.getState().showToast("TRAFFIC · "+v.toUpperCase())},
@@ -287,7 +374,7 @@ const __WORLD_STORE=mW((set,get)=>({
       bC.heat=Math.max(bC.heat,3);
       bC.lastOffense=qB.t;
       fI.getState().setWanted(3,!1);
-      fI.getState().showToast("POLICE PURSUIT ACTIVE");
+      fI.getState().showToast("NYPD PURSUIT ACTIVE");
     }else if(v==="off"){
       bC.heat=0;
       fI.getState().setWanted(0,!1);
@@ -295,23 +382,40 @@ const __WORLD_STORE=mW((set,get)=>({
     }else{
       bC.heat=0;
       fI.getState().setWanted(0,!1);
-      fI.getState().showToast("POLICE · PATROL");
+      fI.getState().showToast("NYPD · PATROL");
     }
   },
   toggleSiren:()=>{
     const next=!get().sirenOn;
     set({sirenOn:next});
-    fI.getState().showToast(next?"SIREN ON":"SIREN OFF");
+    fI.getState().showToast(next?"SIREN CODE 3 · ON":"SIREN · OFF");
+  },
+  setStreetToggle:(key,val)=>{
+    set({[key]:val});
+    const st=get();
+    window.__SLOP_MGR?.setStreetDetailsVisible?.({signals:st.showSignals,props:st.showProps,trees:st.showTrees});
+  },
+  setAudioVolume:vol=>{
+    const clamped=Math.max(0,Math.min(1,Number(vol)||0));
+    set({audioVolume:clamped});
+    if(Hw.master&&Hw.ctx&&Hw.on){
+      Hw.master.gain.setTargetAtTime(clamped*.85,Hw.ctx.currentTime,.04);
+    }
+    window.__SLOP_MGR?.audioSystem?.setMasterVolume?.(clamped);
   },
   setStudioOpen:v=>set({studioOpen:v,atlasOpen:v?!1:get().atlasOpen}),
   toggleStudio:()=>{
     const next=!get().studioOpen;
     set({studioOpen:next,atlasOpen:next?!1:get().atlasOpen});
   },
-  setAtlasOpen:v=>set({atlasOpen:v,studioOpen:v?!1:get().studioOpen}),
+  setAtlasOpen:v=>{
+    set({atlasOpen:v,studioOpen:v?!1:get().studioOpen});
+    if(window.__SLOP_MGR?.toggleAtlas)window.__SLOP_MGR.toggleAtlas(!!v);
+  },
   toggleAtlas:()=>{
     const next=!get().atlasOpen;
     set({atlasOpen:next,studioOpen:next?!1:get().studioOpen});
+    if(window.__SLOP_MGR?.toggleAtlas)window.__SLOP_MGR.toggleAtlas(next);
   },
   setActiveTab:tab=>set({activeTab:tab}),
 }));
@@ -357,10 +461,121 @@ function __resolveLandmarks(){
   });
 }
 
+function __setCarPlacement(x,z,heading){
+  const ws=__WORLD_STORE.getState();
+  const slopCar=window.__SLOP_MGR?.controllerManager?.entities?.car;
+  xA.pos.set(x,.2,z);
+  xA.yaw=heading;
+  xA.speed=0;
+  xA.vel.set(0,0,0);
+  xA.steer=0;
+  xA.drifting=!1;
+  if(ws.carPreset!=="hero_glb"&&slopCar){
+    slopCar.position.set(x,0,z);
+    slopCar.prevX=x;
+    slopCar.prevZ=z;
+    slopCar.heading=heading;
+    slopCar.speed=0;
+    slopCar.vx=0;
+    slopCar.vz=0;
+    slopCar.angularVel=0;
+    slopCar.steerAngle=0;
+    if(slopCar.carState)slopCar.carState.value.x=slopCar.carState.value.w=0;
+  }else if(xA.body){
+    const half=heading*.5;
+    xA.body.setTranslation({x,y:.6,z},!0);
+    xA.body.setRotation({x:0,y:Math.sin(half),z:0,w:Math.cos(half)},!0);
+    xA.body.setLinvel({x:0,y:0,z:0},!0);
+    xA.body.setAngvel({x:0,y:0,z:0},!0);
+  }
+}
+
+function __setPlayerPlacement(x,z,heading){
+  const ws=__WORLD_STORE.getState();
+  const cm=window.__SLOP_MGR?.controllerManager;
+  const sp=cm?.entities?.person;
+  XI.pos.set(x,0,z);
+  XI.yaw=heading;
+  XI.speed=0;
+  if(ws.charPreset!=="protagonist_glb"&&sp&&cm){
+    const gy=cm.getGroundHeight(x,z,"person");
+    sp.position.set(x,gy,z);
+    sp.prevX=x;
+    sp.prevZ=z;
+    sp.heading=heading;
+    sp.speed=0;
+    sp.rig?.reset?.(x,z,heading,(c,px,pz)=>c.getGroundHeight(px,pz,"person"),cm);
+    if(XI.body)XI.body.setEnabled(!1);
+  }else if(XI.body){
+    XI.body.setEnabled(!0);
+    XI.body.setTranslation({x,y:.95,z},!0);
+    XI.body.setLinvel({x:0,y:0,z:0},!0);
+  }
+}
+
+// Beach-side vehicle entry used by the World Studio "Previous Car" / "Latest Taxi" cards and garage.
+// Selects the preset, puts the player beside the driver door and lets the existing walk-to-door sequence
+// hand over to driving mode, so the chase camera glides into the car instead of cutting.
+const __BEACH_ENTRY={x:368.4,z:196,heading:Math.PI};
+function __enterVehicle(presetId){
+  const st=fI.getState();
+  if(st.phase!=="playing")return;
+  if(presetId)__WORLD_STORE.getState().setCarPreset(presetId);
+  const ws=__WORLD_STORE.getState();
+  const cm=window.__SLOP_MGR?.controllerManager;
+  const slopCar=cm?.entities?.car;
+  const slopActive=ws.carPreset!=="hero_glb"&&slopCar;
+  if(st.mode==="car"){
+    // Already driving: make sure the camera is locked to the car that is now active.
+    __WORLD_RUNTIME.camSnap=!0;
+    fI.getState().showToast("DRIVING · "+(ws.carPreset==="hero_glb"?"PREVIOUS CAR":"LATEST TAXI"));
+    return;
+  }
+  const carX=slopActive?slopCar.position.x:xA.pos.x;
+  const carZ=slopActive?slopCar.position.z:xA.pos.z;
+  const carYaw=slopActive?slopCar.heading:xA.yaw;
+  const near=Math.hypot(XI.pos.x-carX,XI.pos.z-carZ)<16;
+  if(!near)__setCarPlacement(__BEACH_ENTRY.x,__BEACH_ENTRY.z,__BEACH_ENTRY.heading);
+  // Stand on the driver's (left) side, one step out from the door, matching the door point used by the
+  // original walk-to-the-car sequence so the hand-over always starts no matter which way the car faces.
+  const ex=near?carX:__BEACH_ENTRY.x;
+  const ez=near?carZ:__BEACH_ENTRY.z;
+  const pyaw=near?carYaw:__BEACH_ENTRY.heading;
+  const fwdX=Math.sin(pyaw),fwdZ=Math.cos(pyaw);
+  const leftX=-Math.cos(pyaw),leftZ=Math.sin(pyaw);
+  const px=ex+leftX*2.45+fwdX*.35;
+  const pz=ez+leftZ*2.45+fwdZ*.35;
+  if(st.mode==="foot"){
+    __setPlayerPlacement(px,pz,pyaw);
+    __WORLD_RUNTIME.camSnap=!near;
+    // The walk-to-the-door animation is part of the hero character rig; a custom character hands over directly.
+    const canWalkIn=ws.charPreset==="protagonist_glb"&&!XI.entering;
+    let walkedIn=!1;
+    if(canWalkIn){
+      try{window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyF",key:"f",bubbles:!0}))}catch{}
+      walkedIn=XI.entering;
+    }
+    if(!walkedIn){
+      // No entry listener mounted (e.g. headless) or a custom rig: hand over directly with a camera snap.
+      __WORLD_RUNTIME.camSnap=!0;
+      __switchTraversalMode("car");
+    }else{
+      fI.getState().setPrompt("ENTER_CAR");
+    }
+  }else{
+    __setCarPlacement(near?carX:__BEACH_ENTRY.x,near?carZ:__BEACH_ENTRY.z,pyaw);
+    __WORLD_RUNTIME.camSnap=!0;
+    __switchTraversalMode("car");
+  }
+}
+
 function __switchTraversalMode(nextMode){
   const st=fI.getState();
   const prev=st.mode;
   if(prev===nextMode)return;
+  const ws=__WORLD_STORE.getState();
+  const usingSlopChar=ws.charPreset!=="protagonist_glb";
+  const usingSlopCar=ws.carPreset!=="hero_glb";
   const curPos=dq(prev==="foot").clone();
   const curYaw=M5(prev==="foot");
 
@@ -369,14 +584,27 @@ function __switchTraversalMode(nextMode){
     const gx=Math.max(-368,Math.min(410,curPos.x+2.6));
     const gz=Math.max(-368,Math.min(368,curPos.z));
     if(body){
-      body.setEnabled(!0);
-      body.setTranslation({x:gx,y:.95,z:gz},!0);
-      body.setLinvel({x:0,y:0,z:0},!0);
+      body.setEnabled(!usingSlopChar);
+      if(!usingSlopChar){
+        body.setTranslation({x:gx,y:.95,z:gz},!0);
+        body.setLinvel({x:0,y:0,z:0},!0);
+      }
     }
     XI.pos.set(gx,0,gz);
     XI.yaw=curYaw;
     XI.entering=!1;
-    if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=!0;
+    const cm=window.__SLOP_MGR?.controllerManager;
+    const sp=cm?.entities?.person;
+    if(sp&&cm){
+      const gy=cm.getGroundHeight(gx,gz,"person");
+      sp.position.set(gx,gy,gz);
+      sp.prevX=gx;
+      sp.prevZ=gz;
+      sp.heading=curYaw;
+      sp.speed=0;
+      sp.rig?.reset?.(gx,gz,curYaw,(c,x,z)=>c.getGroundHeight(x,z,"person"),cm);
+    }
+    if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=!usingSlopChar;
     st.setMode("foot");
     st.setPrompt(null);
     st.showToast("MODE · ON FOOT");
@@ -384,6 +612,7 @@ function __switchTraversalMode(nextMode){
     if(XI.body)XI.body.setEnabled(!1);
     if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=!1;
     XI.entering=!1;
+    if(xA.body&&!usingSlopCar)xA.body.setEnabled(!0);
     st.setMode("car");
     st.setPrompt(null);
     st.showToast("MODE · DRIVING CAR");
@@ -403,11 +632,19 @@ function __switchTraversalMode(nextMode){
     if(XI.body)XI.body.setEnabled(!1);
     if(__WORLD_RUNTIME.protagonistGroupRef)__WORLD_RUNTIME.protagonistGroupRef.visible=!1;
     XI.entering=!1;
+    const cm=window.__SLOP_MGR?.controllerManager;
+    const sh=cm?.entities?.helicopter;
     if(__WORLD_RUNTIME.heliPos.distanceTo(curPos)>55){
-      __WORLD_RUNTIME.heliPos.set(Math.max(-360,Math.min(405,curPos.x)),Math.max(28,curPos.y+28),Math.max(-360,Math.min(360,curPos.z)));
+      __WORLD_RUNTIME.heliPos.set(Math.max(-360,Math.min(405,curPos.x)),Math.max(26,curPos.y+26),Math.max(-360,Math.min(360,curPos.z)));
       __WORLD_RUNTIME.heliYaw=curYaw;
     }else{
-      __WORLD_RUNTIME.heliPos.y=Math.max(__WORLD_RUNTIME.heliPos.y,26);
+      __WORLD_RUNTIME.heliPos.y=Math.max(__WORLD_RUNTIME.heliPos.y,24);
+    }
+    if(sh){
+      sh.position.set(__WORLD_RUNTIME.heliPos.x,Math.max(24,__WORLD_RUNTIME.heliPos.y),__WORLD_RUNTIME.heliPos.z);
+      sh.heading=__WORLD_RUNTIME.heliYaw;
+      sh.speed=0;
+      sh.verticalSpeed=4.0;
     }
     __WORLD_RUNTIME.heliVel.set(0,0,0);
     st.setMode("heli");
@@ -421,6 +658,13 @@ function __teleportPlayerTo(x,z,label){
   const mode=st.mode;
   const tx=Math.max(-365,Math.min(405,x));
   const tz=Math.max(-365,Math.min(365,z));
+  const slop=window.__SLOP_MGR;
+  if(slop&&slop.controllerManager){
+    const m=slop.controllerManager.activeMode;
+    const y=m==="helicopter"?Math.max(40,slop.controllerManager.getActiveEntity()?.position?.y||40):slop.controllerManager.getGroundHeight(tx,tz,m);
+    slop.controllerManager.teleportActive(tx,y,tz,0);
+    slop.cameraSystem?.resetForTeleport?.();
+  }
   if(mode==="foot"&&XI.body){
     XI.body.setTranslation({x:tx,y:.95,z:tz},!0);
     XI.body.setLinvel({x:0,y:0,z:0},!0);
@@ -463,8 +707,25 @@ function __ringBicycleBell(){
   }catch{}
 }
 
+function __toggleWorldAudio(){
+  const on=Hw.toggle();
+  if(Hw.master&&Hw.ctx){
+    const vol=__WORLD_STORE.getState().audioVolume;
+    Hw.master.gain.setTargetAtTime(on?vol*.85:0,Hw.ctx.currentTime,.04);
+  }
+  __WORLD_STORE.setState({soundOn:on});
+  const mgr=window.__SLOP_MGR;
+  if(mgr?.audioSystem){
+    mgr.audioSystem.setEnabled(on);
+    if(on)mgr.unlockAudio?.();
+  }
+  fI.getState().showToast(on?"SOUND ON":"SOUND OFF");
+  return on;
+}
+
 window.__WORLD_API={
   setMode:__switchTraversalMode,
+  enterVehicle:__enterVehicle,
   teleportTo:__teleportPlayerTo,
   setTimeOfDay:id=>__WORLD_STORE.getState().setTod(id),
   setCarPreset:id=>__WORLD_STORE.getState().setCarPreset(id),
@@ -477,8 +738,12 @@ window.__WORLD_API={
   },
   triggerPoliceChase:()=>__WORLD_STORE.getState().setPoliceMode("chase"),
   clearWanted:()=>__WORLD_STORE.getState().setPoliceMode("patrol"),
+  spawnPoliceBackup:()=>{const ok=window.__SLOP_MGR?.spawnBackup?.();fI.getState().showToast(ok?"NYPD BACKUP DISPATCHED":"ALL UNITS ENGAGED")},
+  honkCar:()=>{window.__SLOP_MGR?.honk?.()},
   ringBell:()=>{__ringBicycleBell();fI.getState().showToast("RING! RING!")},
   toggleSiren:()=>__WORLD_STORE.getState().toggleSiren(),
+  toggleAudio:__toggleWorldAudio,
+  openStreetAtlas:()=>__WORLD_STORE.getState().toggleAtlas(),
   getLandmarks:__resolveLandmarks,
 };
 
@@ -558,7 +823,8 @@ function WorldAudioRig(){
     const gs=fI.getState();
     const playerPos=dq(gs.mode==="foot");
     const isChase=ws.policeMode==="chase"||gs.stars>=1;
-    const playerPoliceSiren=ws.sirenOn&&gs.mode==="car";
+    const curCar=__WORLD_DATA.cars.find(x=>x.id===ws.carPreset);
+    const playerPoliceSiren=ws.sirenOn&&gs.mode==="car"&&curCar?.attachment==="police";
 
     // Police siren with Doppler pitch shift from closest pursuing cruiser
     let targetSirenGain=0,doppler=1;
@@ -765,783 +1031,203 @@ function HeroCarExtras({size}){
   return null;
 }
 
-function BicycleVehicle(){
-  const mode=fI(s=>s.mode);
-  const charId=__WORLD_STORE(s=>s.charPreset);
-  const charPreset=__WORLD_DATA.chars.find(c=>c.id===charId)||__WORLD_DATA.chars[0];
-  const rootRef=O.useRef(null);
-  const leanRef=O.useRef(null);
-  const fWheelRef=O.useRef(null);
-  const rWheelRef=O.useRef(null);
-  const legLRef=O.useRef(null);
-  const legRRef=O.useRef(null);
-
-  Wg((st,delta)=>{
-    const dt=Math.min(delta,.1);
-    const rt=__WORLD_RUNTIME;
-    const isRiding=fI.getState().phase==="playing"&&fI.getState().mode==="bike";
-
-    if(isRiding){
-      const inp=h5();
-      const maxSpd=inp.boost?19.5:13.5;
-      const acc=inp.boost?11.5:7.8;
-      if(inp.throttle>.05){
-        rt.bikeSpeed=Math.min(maxSpd,rt.bikeSpeed+acc*inp.throttle*dt);
-      }else if(inp.throttle<-.05){
-        if(rt.bikeSpeed>.3)rt.bikeSpeed=Math.max(0,rt.bikeSpeed-18*Math.abs(inp.throttle)*dt);
-        else rt.bikeSpeed=Math.max(-4.5,rt.bikeSpeed+5*inp.throttle*dt);
-      }else{
-        rt.bikeSpeed*=Math.exp(-1.15*dt);
-        if(Math.abs(rt.bikeSpeed)<.04)rt.bikeSpeed=0;
-      }
-      if(inp.handbrake)rt.bikeSpeed*=Math.exp(-8*dt);
-
-      const sf=Math.min(1,Math.abs(rt.bikeSpeed)/3.5);
-      const steerRate=2.35*(.45+.55*sf)*(rt.bikeSpeed<-.1?-1:1);
-      rt.bikeYaw-=inp.steer*steerRate*dt;
-      const targetLean=ae.clamp(-inp.steer*sf*.36,-.42,.42);
-      rt.bikeLean+=(targetLean-rt.bikeLean)*Math.min(1,9*dt);
-      rt.bikePedal+=Math.abs(rt.bikeSpeed)*dt*2.1;
-
-      const nx=ae.clamp(rt.bikePos.x+Math.sin(rt.bikeYaw)*rt.bikeSpeed*dt,-372,416);
-      const nz=ae.clamp(rt.bikePos.z+Math.cos(rt.bikeYaw)*rt.bikeSpeed*dt,-372,372);
-      rt.bikePos.set(nx,uV(nx,nz),nz);
-    }else{
-      rt.bikeSpeed*=Math.exp(-4*dt);
-      rt.bikeLean+=(0-rt.bikeLean)*Math.min(1,6*dt);
-    }
-
-    if(rootRef.current){
-      rootRef.current.position.copy(rt.bikePos);
-      rootRef.current.rotation.y=rt.bikeYaw;
-    }
-    if(leanRef.current){
-      leanRef.current.rotation.z=rt.bikeLean;
-    }
-    const wSpin=rt.bikeSpeed*dt/.34;
-    if(fWheelRef.current)fWheelRef.current.rotation.x+=wSpin;
-    if(rWheelRef.current)rWheelRef.current.rotation.x+=wSpin;
-    if(legLRef.current)legLRef.current.rotation.x=Math.sin(rt.bikePedal)*.65;
-    if(legRRef.current)legRRef.current.rotation.x=-Math.sin(rt.bikePedal)*.65;
-  });
-
-  return b.jsx("group",{ref:rootRef,position:[__WORLD_RUNTIME.bikePos.x,0,__WORLD_RUNTIME.bikePos.z],children:b.jsxs("group",{ref:leanRef,children:[
-    // Front & Rear wheels
-    b.jsxs("group",{ref:fWheelRef,position:[0,.35,.64],children:[
-      b.jsxs("mesh",{rotation:[0,Math.PI/2,0],castShadow:!0,children:[
-        b.jsx("torusGeometry",{args:[.33,.042,10,24]}),
-        b.jsx("meshStandardMaterial",{color:"#1a1d24",roughness:.75})
-      ]}),
-      b.jsxs("mesh",{rotation:[0,0,Math.PI/2],children:[
-        b.jsx("cylinderGeometry",{args:[.04,.04,.1,10]}),
-        b.jsx("meshStandardMaterial",{color:"#cfd6e6",metalness:.85,roughness:.2})
-      ]})
-    ]}),
-    b.jsxs("group",{ref:rWheelRef,position:[0,.35,-.62],children:[
-      b.jsxs("mesh",{rotation:[0,Math.PI/2,0],castShadow:!0,children:[
-        b.jsx("torusGeometry",{args:[.33,.042,10,24]}),
-        b.jsx("meshStandardMaterial",{color:"#1a1d24",roughness:.75})
-      ]}),
-      b.jsxs("mesh",{rotation:[0,0,Math.PI/2],children:[
-        b.jsx("cylinderGeometry",{args:[.04,.04,.1,10]}),
-        b.jsx("meshStandardMaterial",{color:"#cfd6e6",metalness:.85,roughness:.2})
-      ]})
-    ]}),
-    // Alloy road bike frame
-    b.jsxs("mesh",{position:[0,.66,.02],rotation:[Math.PI/2,0,0],castShadow:!0,children:[
-      b.jsx("cylinderGeometry",{args:[.028,.028,1.02,8]}),
-      b.jsx("meshStandardMaterial",{color:"#2ee6ff",metalness:.65,roughness:.25})
-    ]}),
-    b.jsxs("mesh",{position:[0,.58,-.24],rotation:[-.42,0,0],castShadow:!0,children:[
-      b.jsx("cylinderGeometry",{args:[.026,.026,.72,8]}),
-      b.jsx("meshStandardMaterial",{color:"#2ee6ff",metalness:.65,roughness:.25})
-    ]}),
-    b.jsxs("mesh",{position:[0,.64,.52],rotation:[.26,0,0],castShadow:!0,children:[
-      b.jsx("cylinderGeometry",{args:[.026,.026,.74,8]}),
-      b.jsx("meshStandardMaterial",{color:"#2ee6ff",metalness:.65,roughness:.25})
-    ]}),
-    // Handlebars & LED headlight
-    b.jsxs("mesh",{position:[0,.98,.46],rotation:[0,0,Math.PI/2],children:[
-      b.jsx("cylinderGeometry",{args:[.02,.02,.56,8]}),
-      b.jsx("meshStandardMaterial",{color:"#1f2430",metalness:.7,roughness:.3})
-    ]}),
-    b.jsxs("mesh",{position:[0,.95,.54],children:[
-      b.jsx("sphereGeometry",{args:[.045,8,8]}),
-      b.jsx("meshStandardMaterial",{color:"#ffffff",emissive:"#fff3c4",emissiveIntensity:4,toneMapped:!1})
-    ]}),
-    b.jsxs("mesh",{position:[0,.68,-.66],children:[
-      b.jsx("boxGeometry",{args:[.05,.05,.05]}),
-      b.jsx("meshStandardMaterial",{color:"#ff2244",emissive:"#ff1133",emissiveIntensity:3.5,toneMapped:!1})
-    ]}),
-    // Saddle
-    b.jsxs("mesh",{position:[0,.89,-.32],children:[
-      b.jsx("boxGeometry",{args:[.14,.05,.26]}),
-      b.jsx("meshStandardMaterial",{color:"#161820",roughness:.6})
-    ]}),
-    // Sculpted Articulated Rider (visible while riding bicycle)
-    mode==="bike"&&b.jsxs("group",{children:[
-      // Athletic tapered torso + shoulder yoke
-      b.jsxs("mesh",{position:[0,1.22,-.16],rotation:[.38,0,0],castShadow:!0,children:[
-        b.jsx("cylinderGeometry",{args:[.17,.13,.46,12]}),
-        b.jsx("meshStandardMaterial",{color:charPreset.swatch,roughness:.5})
-      ]}),
-      b.jsxs("mesh",{position:[0,1.40,-.09],rotation:[0,0,Math.PI/2],castShadow:!0,children:[
-        b.jsx("cylinderGeometry",{args:[.085,.085,.34,10]}),
-        b.jsx("meshStandardMaterial",{color:charPreset.swatch,roughness:.5})
-      ]}),
-      // Neck & Head
-      b.jsxs("mesh",{position:[0,1.49,-.04],children:[
-        b.jsx("cylinderGeometry",{args:[.048,.055,.10,8]}),
-        b.jsx("meshStandardMaterial",{color:"#d8a384",roughness:.62})
-      ]}),
-      b.jsxs("mesh",{position:[0,1.59,-.01],castShadow:!0,children:[
-        b.jsx("sphereGeometry",{args:[.125,14,12]}),
-        b.jsx("meshStandardMaterial",{color:"#d8a384",roughness:.62})
-      ]}),
-      // Sculpted Aero Helmet & Visor
-      b.jsxs("mesh",{position:[0,1.64,-.03],scale:[1,.85,1.18],children:[
-        b.jsx("sphereGeometry",{args:[.142,14,10,0,Math.PI*2,0,Math.PI*.56]}),
-        b.jsx("meshStandardMaterial",{color:charPreset.accent,roughness:.24,metalness:.35})
-      ]}),
-      b.jsxs("mesh",{position:[0,1.60,.10],children:[
-        b.jsx("boxGeometry",{args:[.19,.055,.06]}),
-        b.jsx("meshStandardMaterial",{color:"#101828",roughness:.12,metalness:.92})
-      ]}),
-      // Arms reaching handlebars
-      [-.19,.19].map(x=>b.jsxs("mesh",{position:[x,1.18,.16],rotation:[-.92,0,x>0?-.12:.12],castShadow:!0,children:[
-        b.jsx("cylinderGeometry",{args:[.042,.034,.52,10]}),
-        b.jsx("meshStandardMaterial",{color:charPreset.swatch,roughness:.55})
-      ]},x)),
-      // Animated pedaling legs
-      b.jsxs("group",{ref:legLRef,position:[-.11,.94,-.22],children:[
-        b.jsxs("mesh",{position:[0,-.24,.06],castShadow:!0,children:[
-          b.jsx("cylinderGeometry",{args:[.058,.044,.48,10]}),
-          b.jsx("meshStandardMaterial",{color:"#1e2436",roughness:.72})
-        ]})
-      ]}),
-      b.jsxs("group",{ref:legRRef,position:[.11,.94,-.22],children:[
-        b.jsxs("mesh",{position:[0,-.24,.06],castShadow:!0,children:[
-          b.jsx("cylinderGeometry",{args:[.058,.044,.48,10]}),
-          b.jsx("meshStandardMaterial",{color:"#1e2436",roughness:.72})
-        ]})
-      ]})
-    ]})
-  ]})});
-}
-
-function HelicopterVehicle(){
-  const mode=fI(s=>s.mode);
-  const tod=__WORLD_STORE(s=>s.tod);
-  const rootRef=O.useRef(null);
-  const bodyRef=O.useRef(null);
-  const mainRotorRef=O.useRef(null);
-  const tailRotorRef=O.useRef(null);
-  const strobeRef=O.useRef(null);
-
-  Wg((st,delta)=>{
-    const dt=Math.min(delta,.1);
-    const rt=__WORLD_RUNTIME;
-    const isFlying=fI.getState().phase==="playing"&&fI.getState().mode==="heli";
-
-    let throttle=0,yawIn=0,ascend=0,descend=0;
-    if(isFlying){
-      const inp=h5();
-      throttle=inp.throttle;
-      yawIn=inp.steer;
-      ascend=(tB("Space","KeyE")||__touchAnalog.heliUp)?1:0;
-      descend=(tB("ShiftLeft","ShiftRight","KeyQ")||__touchAnalog.heliDown)?1:0;
-    }
-
-    rt.heliYaw-=yawIn*1.65*dt;
-    const fx=Math.sin(rt.heliYaw),fz=Math.cos(rt.heliYaw);
-    const airborne=rt.heliPos.y>.75||ascend>.05;
-    const tVx=airborne?fx*throttle*46:0;
-    const tVz=airborne?fz*throttle*46:0;
-    const tVy=(ascend-descend)*24;
-
-    const dampH=1-Math.exp(-2.5*dt);
-    const dampV=1-Math.exp(-3.4*dt);
-    rt.heliVel.x+=(tVx-rt.heliVel.x)*dampH;
-    rt.heliVel.z+=(tVz-rt.heliVel.z)*dampH;
-    rt.heliVel.y+=(tVy-rt.heliVel.y)*dampV;
-
-    rt.heliPos.x=ae.clamp(rt.heliPos.x+rt.heliVel.x*dt,-490,490);
-    rt.heliPos.z=ae.clamp(rt.heliPos.z+rt.heliVel.z*dt,-490,490);
-    rt.heliPos.y=ae.clamp(rt.heliPos.y+rt.heliVel.y*dt,.25,165);
-    if(rt.heliPos.y<=.26&&rt.heliVel.y<0)rt.heliVel.y=0;
-    rt.heliSpeed=Math.hypot(rt.heliVel.x,rt.heliVel.z);
-
-    const tPitch=airborne?ae.clamp(throttle*.24,-.26,.26):0;
-    const tRoll=airborne?ae.clamp(-yawIn*.24,-.32,.32):0;
-    rt.heliPitch+=(tPitch-rt.heliPitch)*Math.min(1,5.5*dt);
-    rt.heliRoll+=(tRoll-rt.heliRoll)*Math.min(1,5.5*dt);
-    const rpm=isFlying?(airborne?1.1:.65):.22;
-    rt.heliRotor+=dt*26*rpm;
-
-    if(rootRef.current){
-      rootRef.current.position.copy(rt.heliPos);
-      rootRef.current.rotation.y=rt.heliYaw;
-    }
-    if(bodyRef.current){
-      bodyRef.current.rotation.x=rt.heliPitch;
-      bodyRef.current.rotation.z=rt.heliRoll;
-    }
-    if(mainRotorRef.current)mainRotorRef.current.rotation.y=rt.heliRotor;
-    if(tailRotorRef.current)tailRotorRef.current.rotation.x=rt.heliRotor*1.9;
-    if(strobeRef.current){
-      strobeRef.current.material.emissiveIntensity=Math.sin(qB.t*9)>.65?9:.2;
-    }
-  });
-
-  const nightLight=tod==="night"||tod==="bluehour"||mode==="heli";
-
-  return b.jsx("group",{ref:rootRef,position:[__WORLD_RUNTIME.heliPos.x,.22,__WORLD_RUNTIME.heliPos.z],children:b.jsxs("group",{ref:bodyRef,children:[
-    // Sleek Sculpted Aerodynamic Fuselage (H145 Vice Coast Chopper)
-    b.jsxs("mesh",{position:[0,1.38,.20],scale:[1.05,.76,1.95],castShadow:!0,children:[
-      b.jsx("sphereGeometry",{args:[1.06,18,14]}),
-      b.jsx("meshStandardMaterial",{color:"#182032",roughness:.24,metalness:.78})
-    ]}),
-    // Upper Turbine Engine Cowling & Twin Exhausts
-    b.jsxs("mesh",{position:[0,2.08,-.15],rotation:[Math.PI/2,0,0],castShadow:!0,children:[
-      b.jsx("cylinderGeometry",{args:[.46,.56,2.1,12]}),
-      b.jsx("meshStandardMaterial",{color:"#242e44",roughness:.30,metalness:.72})
-    ]}),
-    [-.26,.26].map(x=>b.jsxs("mesh",{position:[x,2.05,-1.28],rotation:[Math.PI/2,0,0],children:[
-      b.jsx("cylinderGeometry",{args:[.11,.13,.38,10]}),
-      b.jsx("meshStandardMaterial",{color:"#525e74",metalness:.9,roughness:.25})
-    ]},x)),
-    // Vice Coral Racing Trim Band
-    b.jsxs("mesh",{position:[0,1.22,.15],scale:[1.07,.16,1.88],children:[
-      b.jsx("sphereGeometry",{args:[1.06,16,8]}),
-      b.jsx("meshStandardMaterial",{color:"#ff3d8b",emissive:"#ff1e74",emissiveIntensity:.75,roughness:.26})
-    ]}),
-    // Tinted Bubble Cockpit Canopy
-    b.jsxs("mesh",{position:[0,1.46,1.42],scale:[.92,.66,1.12],children:[
-      b.jsx("sphereGeometry",{args:[1.0,16,12]}),
-      b.jsx("meshStandardMaterial",{color:"#1f4e78",roughness:.08,metalness:.94})
-    ]}),
-    // Tapered Cylindrical Tail Boom + Horizontal Stabilizer + Swept Fin
-    b.jsxs("mesh",{position:[0,1.64,-3.35],rotation:[Math.PI/2,0,0],castShadow:!0,children:[
-      b.jsx("cylinderGeometry",{args:[.16,.38,4.6,12]}),
-      b.jsx("meshStandardMaterial",{color:"#1b2336",roughness:.30,metalness:.70})
-    ]}),
-    b.jsxs("mesh",{position:[0,1.68,-4.55],children:[
-      b.jsx("boxGeometry",{args:[1.85,.07,.38]}),
-      b.jsx("meshStandardMaterial",{color:"#ff3d8b",roughness:.32,metalness:.45})
-    ]}),
-    b.jsxs("mesh",{position:[0,2.24,-5.42],rotation:[-.28,0,0],children:[
-      b.jsx("boxGeometry",{args:[.14,1.38,.76]}),
-      b.jsx("meshStandardMaterial",{color:"#ff3d8b",roughness:.32,metalness:.45})
-    ]}),
-    // Twin Landing Skids
-    [-1.08,1.08].map(x=>b.jsxs("group",{position:[x,0,0],children:[
-      b.jsxs("mesh",{position:[0,.16,.2],rotation:[Math.PI/2,0,0],children:[
-        b.jsx("cylinderGeometry",{args:[.065,.065,4.2,10]}),
-        b.jsx("meshStandardMaterial",{color:"#364258",metalness:.88,roughness:.26})
-      ]}),
-      [-.85,1.15].map(z=>b.jsxs("mesh",{position:[0,.56,z],rotation:[0,0,x>0?.32:-.32],children:[
-        b.jsx("cylinderGeometry",{args:[.052,.052,.95,8]}),
-        b.jsx("meshStandardMaterial",{color:"#364258",metalness:.88,roughness:.26})
-      ]},z))
-    ]},x)),
-    // Rotor Mast, Hub Cap & Spinning 4-Blade Main Rotor
-    b.jsxs("mesh",{position:[0,2.54,.10],children:[
-      b.jsx("cylinderGeometry",{args:[.13,.17,.62,12]}),
-      b.jsx("meshStandardMaterial",{color:"#252d40",metalness:.85,roughness:.25})
-    ]}),
-    b.jsxs("group",{ref:mainRotorRef,position:[0,2.88,.10],children:[
-      b.jsxs("mesh",{children:[
-        b.jsx("cylinderGeometry",{args:[.22,.22,.10,12]}),
-        b.jsx("meshStandardMaterial",{color:"#dce4f5",metalness:.88,roughness:.2})
-      ]}),
-      b.jsxs("mesh",{children:[
-        b.jsx("boxGeometry",{args:[10.2,.045,.22]}),
-        b.jsx("meshStandardMaterial",{color:"#1c2230",roughness:.35,metalness:.6})
-      ]}),
-      b.jsxs("mesh",{children:[
-        b.jsx("boxGeometry",{args:[.22,.045,10.2]}),
-        b.jsx("meshStandardMaterial",{color:"#1c2230",roughness:.35,metalness:.6})
-      ]})
-    ]}),
-    // Spinning Tail Rotor
-    b.jsxs("group",{ref:tailRotorRef,position:[.22,2.24,-5.42],children:[
-      b.jsxs("mesh",{children:[
-        b.jsx("boxGeometry",{args:[.045,1.55,.13]}),
-        b.jsx("meshStandardMaterial",{color:"#dce4f5",roughness:.3,metalness:.5})
-      ]})
-    ]}),
-    // Navigation Strobes (Port Red, Starboard Green, Tail White Strobe)
-    b.jsxs("mesh",{position:[-1.14,1.46,.5],children:[
-      b.jsx("sphereGeometry",{args:[.08,8,8]}),
-      b.jsx("meshStandardMaterial",{color:"#ff2233",emissive:"#ff1122",emissiveIntensity:5,toneMapped:!1})
-    ]}),
-    b.jsxs("mesh",{position:[1.14,1.46,.5],children:[
-      b.jsx("sphereGeometry",{args:[.08,8,8]}),
-      b.jsx("meshStandardMaterial",{color:"#22ff88",emissive:"#11ff66",emissiveIntensity:5,toneMapped:!1})
-    ]}),
-    b.jsxs("mesh",{ref:strobeRef,position:[0,2.94,-5.58],children:[
-      b.jsx("sphereGeometry",{args:[.09,8,8]}),
-      b.jsx("meshStandardMaterial",{color:"#ffffff",emissive:"#ffffff",emissiveIntensity:6,toneMapped:!1})
-    ]}),
-    // Searchlight Beam Cone
-    nightLight&&b.jsxs("mesh",{position:[0,-1.8,3.6],rotation:[.42,0,0],children:[
-      b.jsx("coneGeometry",{args:[2.6,8.5,14,1,!0]}),
-      b.jsx("meshBasicMaterial",{color:"#dff4ff",transparent:!0,opacity:.14,depthWrite:!1,blending:lB,side:2})
-    ]})
-  ]})});
-}
-
-function LivingPedestrians(){
-  const density=__WORLD_STORE(s=>s.npcDensity);
-  const MAX=window.__IS_SW_GL?36:60;
-  const torsoRef=O.useRef(null);
-  const headRef=O.useRef(null);
-  const legLRef=O.useRef(null);
-  const legRRef=O.useRef(null);
-  const armLRef=O.useRef(null);
-  const armRRef=O.useRef(null);
-
-  const agents=O.useMemo(()=>{
-    const rng=al(424242);
-    const list=[];
-    const roads=[-288,-216,-144,-72,0,72,144,216,288,360];
-    const shirtCols=["#ff4b8b","#2ee6ff","#ffaa36","#a66cff","#36e29c","#f4f6fc","#ff6448","#4a8cff","#ffd84a","#e856c2"];
-    const pantCols=["#1b2234","#29344c","#2d2438","#3b3a44","#192a38","#423228"];
-    const skinCols=["#e4b292","#cf9672","#a86e4c","#f0c4a8","#8a563c"];
-    const swOff=SI.roadW/2+SI.sidewalk*.5;
-    for(let i=0;i<MAX;i++){
-      const alongZ=i%2===0;
-      const road=roads[Math.floor(rng()*roads.length)];
-      const side=rng()>.5?1:-1;
-      const span=(rng()*2-1)*330;
-      const x=alongZ?road+side*swOff:span;
-      const z=alongZ?span:road+side*swOff;
-      const dir=rng()>.5?1:-1;
-      list.push({
-        x,z,
-        dirX:alongZ?0:dir,
-        dirZ:alongZ?dir:0,
-        yaw:Math.atan2(alongZ?0:dir,alongZ?dir:0),
-        speed:1.25+rng()*.65,
-        phase:rng()*Math.PI*2,
-        state:"walk",
-        stateTimer:3+rng()*8,
-        shirt:new HA(shirtCols[i%shirtCols.length]),
-        pants:new HA(pantCols[i%pantCols.length]),
-        skin:new HA(skinCols[i%skinCols.length]),
-        scale:.92+rng()*.16,
-      });
-    }
-    return list;
-  },[MAX]);
-
-  const dummy=O.useMemo(()=>new gg,[]);
-  const mTmp=O.useMemo(()=>new zA,[]);
-  const qTmp=O.useMemo(()=>new ng,[]);
-  const vPos=O.useMemo(()=>new q,[]);
-  const vScl=O.useMemo(()=>new q,[]);
-  const eTmp=O.useMemo(()=>new gC,[]);
+function SlopWorldBridge(){
+  const{scene,camera,gl}=Te();
+  const ready=fI(C=>C.ready);
+  const mgrRef=O.useRef(null);
+  const loadingRef=O.useRef(!1);
+  const hudSyncRef=O.useRef(0);
+  const lastModeRef=O.useRef(fI.getState().mode);
 
   O.useEffect(()=>{
-    if(!torsoRef.current||!headRef.current)return;
-    agents.forEach((a,idx)=>{
-      torsoRef.current.setColorAt(idx,a.shirt);
-      headRef.current.setColorAt(idx,a.skin);
-      legLRef.current.setColorAt(idx,a.pants);
-      legRRef.current.setColorAt(idx,a.pants);
-      armLRef.current.setColorAt(idx,a.shirt);
-      armRRef.current.setColorAt(idx,a.shirt);
+    let cancelled=!1;
+    if(!ready||loadingRef.current)return;
+    loadingRef.current=!0;
+    import("/src/slop/slopManager.js").then(mod=>{
+      if(cancelled||!mod||!mod.initSlopWorld)return;
+      const mgr=mod.initSlopWorld({
+        scene,
+        camera,
+        renderer:gl,
+        cityRaw:window.__IX_CITY||oC,
+        initialMode:fI.getState().mode,
+        onTeleport:(tx,tz)=>{
+          __WORLD_STORE.getState().setAtlasOpen(!1);
+          fI.getState().showToast("TELEPORTED · "+Math.round(tx)+", "+Math.round(tz));
+        },
+        onAtlasToggle:open=>{
+          __WORLD_STORE.setState({atlasOpen:!!open,studioOpen:!1});
+        },
+      });
+      mgrRef.current=mgr;
+    }).catch(err=>{
+      console.error("[SlopWorldBridge] Failed loading slopManager:",err);
     });
-    [torsoRef,headRef,legLRef,legRRef,armLRef,armRRef].forEach(r=>{
-      if(r.current&&r.current.instanceColor)r.current.instanceColor.needsUpdate=!0;
-    });
-  },[agents]);
+    const unlock=()=>{
+      if(__WORLD_STORE.getState().soundOn){
+        if(Hw.ctx&&Hw.ctx.state==="suspended")Hw.ctx.resume().catch(()=>{});
+        mgrRef.current?.unlockAudio?.();
+      }
+    };
+    window.addEventListener("pointerdown",unlock,{passive:!0});
+    window.addEventListener("keydown",unlock,{passive:!0});
+    return()=>{
+      cancelled=!0;
+      window.removeEventListener("pointerdown",unlock);
+      window.removeEventListener("keydown",unlock);
+    };
+  },[scene,camera,gl,ready]);
 
   Wg((st,delta)=>{
-    if(!torsoRef.current)return;
-    const dt=Math.min(delta,.08);
-    const ratio=__WORLD_DATA.density[density]??.72;
-    const activeCount=Math.round(MAX*ratio);
-    const hazPos=fI.getState().mode==="bike"?__WORLD_RUNTIME.bikePos:xA.pos;
-    const hazSpd=fI.getState().mode==="bike"?Math.abs(__WORLD_RUNTIME.bikeSpeed):Math.abs(xA.speed);
+    const mgr=mgrRef.current;
+    if(!mgr)return;
+    const dt=Math.min(delta,.05);
+    const gs=fI.getState();
+    const ws=__WORLD_STORE.getState();
+    const tod=__WORLD_DATA.tod.find(x=>x.id===ws.tod)||__WORLD_DATA.tod[0];
+    const customHex=gs.paint>0?new HA(DF[gs.paint%DF.length]).getHex():ws.carCustomPaint;
+    const usingSlopCar=ws.carPreset!=="hero_glb";
+    const usingSlopChar=ws.charPreset!=="protagonist_glb";
 
-    for(let i=0;i<MAX;i++){
-      if(i>=activeCount){
-        mTmp.makeScale(0,0,0);
-        torsoRef.current.setMatrixAt(i,mTmp);
-        headRef.current.setMatrixAt(i,mTmp);
-        legLRef.current.setMatrixAt(i,mTmp);
-        legRRef.current.setMatrixAt(i,mTmp);
-        armLRef.current.setMatrixAt(i,mTmp);
-        armRRef.current.setMatrixAt(i,mTmp);
-        continue;
+    const prevMode=lastModeRef.current;
+    if(prevMode!==gs.mode){
+      lastModeRef.current=gs.mode;
+      const cm=mgr.controllerManager;
+      if(gs.mode==="foot"&&usingSlopChar&&cm?.entities?.person){
+        const sp=cm.entities.person;
+        const gy=cm.getGroundHeight(XI.pos.x,XI.pos.z,"person");
+        sp.position.set(XI.pos.x,gy,XI.pos.z);
+        sp.prevX=XI.pos.x;
+        sp.prevZ=XI.pos.z;
+        sp.heading=XI.yaw;
+        sp.speed=0;
+        sp.rig?.reset?.(XI.pos.x,XI.pos.z,XI.yaw,(c,x,z)=>c.getGroundHeight(x,z,"person"),cm);
+        if(XI.body)XI.body.setEnabled(!1);
+      }else if(gs.mode==="car"&&!usingSlopCar&&xA.body){
+        xA.body.setEnabled(!0);
       }
-      const a=agents[i];
-      // Reactive flee from speeding vehicles
-      if(hazSpd>4.5){
-        const dx=a.x-hazPos.x,dz=a.z-hazPos.z;
-        const dSq=dx*dx+dz*dz;
-        if(dSq<132&&dSq>.01){
-          const d=Math.sqrt(dSq);
-          a.dirX=dx/d;
-          a.dirZ=dz/d;
-          a.state="flee";
-          a.stateTimer=1.5;
-        }
-      }
-      if(a.state==="flee"){
-        a.stateTimer-=dt;
-        const spd=a.speed*2.15;
-        a.x+=a.dirX*spd*dt;
-        a.z+=a.dirZ*spd*dt;
-        a.phase+=spd*dt*3.1;
-        if(a.stateTimer<=0){
-          a.state="walk";
-          if(Math.abs(a.dirX)>=Math.abs(a.dirZ)){a.dirX=a.dirX>=0?1:-1;a.dirZ=0}
-          else{a.dirX=0;a.dirZ=a.dirZ>=0?1:-1}
-        }
-      }else if(a.state==="idle"){
-        a.stateTimer-=dt;
-        if(a.stateTimer<=0){a.state="walk";a.stateTimer=4+(i%7)}
-      }else{
-        a.x+=a.dirX*a.speed*dt;
-        a.z+=a.dirZ*a.speed*dt;
-        a.phase+=a.speed*dt*2.4;
-        a.stateTimer-=dt;
-        if(a.stateTimer<=0){a.state="idle";a.stateTimer=1.4}
-      }
-
-      if(a.x>374){a.x=374;a.dirX=-Math.abs(a.dirX||1)}
-      else if(a.x<-374){a.x=-374;a.dirX=Math.abs(a.dirX||1)}
-      if(a.z>374){a.z=374;a.dirZ=-Math.abs(a.dirZ||1)}
-      else if(a.z<-374){a.z=-374;a.dirZ=Math.abs(a.dirZ||1)}
-
-      a.yaw=Math.atan2(a.dirX,a.dirZ);
-      const s=a.scale;
-      const swing=a.state==="idle"?0:Math.sin(a.phase)*(a.state==="flee"?.78:.48);
-      const bob=a.state==="idle"?0:Math.abs(Math.sin(a.phase))*.045;
-      const gy=.16+bob;
-      const cy=Math.cos(a.yaw),sy=Math.sin(a.yaw);
-
-      const writePart=(ref,lx,ly,lz,rx)=>{
-        eTmp.set(rx,a.yaw,0,"YXZ");
-        qTmp.setFromEuler(eTmp);
-        vPos.set(a.x+lx*cy+lz*sy,gy+ly*s,a.z-lx*sy+lz*cy);
-        vScl.set(s,s,s);
-        mTmp.compose(vPos,qTmp,vScl);
-        ref.setMatrixAt(i,mTmp);
-      };
-
-      writePart(torsoRef.current,0,1.06,0,a.state==="flee"?.16:0);
-      writePart(headRef.current,0,1.52,0,0);
-      writePart(legLRef.current,-.11,.42,0,swing);
-      writePart(legRRef.current,.11,.42,0,-swing);
-      writePart(armLRef.current,-.24,1.04,0,-swing*.85);
-      writePart(armRRef.current,.24,1.04,0,swing*.85);
     }
 
-    torsoRef.current.instanceMatrix.needsUpdate=!0;
-    headRef.current.instanceMatrix.needsUpdate=!0;
-    legLRef.current.instanceMatrix.needsUpdate=!0;
-    legRRef.current.instanceMatrix.needsUpdate=!0;
-    armLRef.current.instanceMatrix.needsUpdate=!0;
-    armRRef.current.instanceMatrix.needsUpdate=!0;
-  });
-
-  return b.jsxs("group",{name:"LivingPedestrians",children:[
-    b.jsxs("instancedMesh",{ref:torsoRef,args:[null,null,MAX],frustumCulled:!1,castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[.36,.52,.22]}),
-      b.jsx("meshStandardMaterial",{roughness:.62,metalness:.05})
-    ]}),
-    b.jsxs("instancedMesh",{ref:headRef,args:[null,null,MAX],frustumCulled:!1,children:[
-      b.jsx("sphereGeometry",{args:[.14,8,8]}),
-      b.jsx("meshStandardMaterial",{roughness:.65})
-    ]}),
-    b.jsxs("instancedMesh",{ref:legLRef,args:[null,null,MAX],frustumCulled:!1,children:[
-      b.jsx("boxGeometry",{args:[.13,.68,.15]}),
-      b.jsx("meshStandardMaterial",{roughness:.75})
-    ]}),
-    b.jsxs("instancedMesh",{ref:legRRef,args:[null,null,MAX],frustumCulled:!1,children:[
-      b.jsx("boxGeometry",{args:[.13,.68,.15]}),
-      b.jsx("meshStandardMaterial",{roughness:.75})
-    ]}),
-    b.jsxs("instancedMesh",{ref:armLRef,args:[null,null,MAX],frustumCulled:!1,children:[
-      b.jsx("boxGeometry",{args:[.10,.50,.11]}),
-      b.jsx("meshStandardMaterial",{roughness:.65})
-    ]}),
-    b.jsxs("instancedMesh",{ref:armRRef,args:[null,null,MAX],frustumCulled:!1,children:[
-      b.jsx("boxGeometry",{args:[.10,.50,.11]}),
-      b.jsx("meshStandardMaterial",{roughness:.65})
-    ]})
-  ]});
-}
-
-function PoliceCruiserMesh({unit,groupRef,redRef,blueRef}){
-  return b.jsxs("group",{ref:groupRef,position:[unit.x,.05,unit.z],rotation:[0,unit.yaw,0],children:[
-    // Lower black cruiser chassis
-    b.jsxs("mesh",{position:[0,.55,0],castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[2.05,.62,4.75]}),
-      b.jsx("meshStandardMaterial",{color:"#10141e",roughness:.24,metalness:.65})
-    ]}),
-    // White police doors & quarter contrast band
-    b.jsxs("mesh",{position:[0,.58,-.05],children:[
-      b.jsx("boxGeometry",{args:[2.08,.52,2.15]}),
-      b.jsx("meshStandardMaterial",{color:"#f2f5fb",roughness:.25,metalness:.25})
-    ]}),
-    // White Cabin & Tinted Greenhouse
-    b.jsxs("mesh",{position:[0,1.08,-.15],castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[1.76,.52,2.25]}),
-      b.jsx("meshStandardMaterial",{color:"#f2f5fb",roughness:.28,metalness:.22})
-    ]}),
-    b.jsxs("mesh",{position:[0,1.05,-.15],children:[
-      b.jsx("boxGeometry",{args:[1.80,.36,2.08]}),
-      b.jsx("meshStandardMaterial",{color:"#162238",roughness:.12,metalness:.92})
-    ]}),
-    // Heavy steel front push bumper
-    b.jsxs("mesh",{position:[0,.48,2.46],children:[
-      b.jsx("boxGeometry",{args:[1.45,.34,.18]}),
-      b.jsx("meshStandardMaterial",{color:"#1b202c",metalness:.85,roughness:.3})
-    ]}),
-    // Flashing Red & Blue Roof Lightbar
-    b.jsxs("group",{position:[0,1.38,-.05],children:[
-      b.jsxs("mesh",{children:[
-        b.jsx("boxGeometry",{args:[1.18,.06,.24]}),
-        b.jsx("meshStandardMaterial",{color:"#121622",roughness:.4})
-      ]}),
-      b.jsxs("mesh",{ref:redRef,position:[-.34,.08,0],children:[
-        b.jsx("boxGeometry",{args:[.46,.12,.22]}),
-        b.jsx("meshStandardMaterial",{color:"#ff2233",emissive:"#ff1122",emissiveIntensity:6,toneMapped:!1})
-      ]}),
-      b.jsxs("mesh",{ref:blueRef,position:[.34,.08,0],children:[
-        b.jsx("boxGeometry",{args:[.46,.12,.22]}),
-        b.jsx("meshStandardMaterial",{color:"#2288ff",emissive:"#1166ff",emissiveIntensity:6,toneMapped:!1})
-      ]})
-    ]}),
-    // Headlights & Taillights
-    [-.68,.68].map(x=>b.jsxs("mesh",{position:[x,.58,2.39],children:[
-      b.jsx("boxGeometry",{args:[.38,.16,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#ffffff",emissive:"#fff2d6",emissiveIntensity:4.5,toneMapped:!1})
-    ]},"h"+x)),
-    [-.68,.68].map(x=>b.jsxs("mesh",{position:[x,.60,-2.39],children:[
-      b.jsx("boxGeometry",{args:[.44,.16,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#ff2233",emissive:"#ff1122",emissiveIntensity:3.8,toneMapped:!1})
-    ]},"t"+x)),
-    // 4 Wheels
-    [[-1.02,.34,1.45],[1.02,.34,1.45],[-1.02,.34,-1.45],[1.02,.34,-1.45]].map(([wx,wy,wz],idx)=>b.jsxs("mesh",{position:[wx,wy,wz],rotation:[0,0,Math.PI/2],children:[
-      b.jsx("cylinderGeometry",{args:[.34,.34,.24,12]}),
-      b.jsx("meshStandardMaterial",{color:"#14171f",roughness:.8})
-    ]},idx))
-  ]});
-}
-
-function PoliceUnits(){
-  const policeMode=__WORLD_STORE(s=>s.policeMode);
-  const units=O.useMemo(()=>{
-    const arr=[
-      {id:0,x:360+3.8,z:110,vx:0,vz:0,yaw:0,speed:12,strobePhase:0},
-      {id:1,x:216-3.8,z:196,vx:0,vz:0,yaw:Math.PI/2,speed:12,strobePhase:1.6},
-      {id:2,x:72+3.8,z:-72,vx:0,vz:0,yaw:Math.PI,speed:12,strobePhase:3.1},
-      {id:3,x:-144+3.8,z:72,vx:0,vz:0,yaw:-Math.PI/2,speed:12,strobePhase:4.7},
-    ];
-    __WORLD_RUNTIME.policeUnits=arr;
-    return arr;
-  },[]);
-
-  const groupRefs=O.useRef([]);
-  const redRefs=O.useRef([]);
-  const blueRefs=O.useRef([]);
-
-  Wg((st,delta)=>{
-    const dt=Math.min(delta,.08);
-    const active=policeMode!=="off";
-    const stars=fI.getState().stars;
-    const chasing=policeMode==="chase"||stars>=1;
-    const pPos=dq(fI.getState().mode==="foot");
-
-    for(let i=0;i<units.length;i++){
-      const u=units[i];
-      const grp=groupRefs.current[i];
-      if(!grp)continue;
-      grp.visible=active;
-      if(!active)continue;
-
-      u.strobePhase+=dt*(chasing?17:5);
-      if(chasing){
-        const dx=pPos.x-u.x,dz=pPos.z-u.z;
-        const dist=Math.hypot(dx,dz);
-        const desYaw=Math.atan2(dx,dz);
-        const diff=Math.atan2(Math.sin(desYaw-u.yaw),Math.cos(desYaw-u.yaw));
-        u.yaw+=ae.clamp(diff,-2.5*dt,2.5*dt);
-        const tSpd=dist>18?27:dist>9?15:3.5;
-        u.speed+=(tSpd-u.speed)*Math.min(1,3.5*dt);
+    if(gs.mode==="foot"&&XI.entering&&usingSlopChar&&mgr.controllerManager?.entities?.person){
+      const sp=mgr.controllerManager.entities.person;
+      const door=ph(new q,sp.position);
+      const dx=door.x-sp.position.x,dz=door.z-sp.position.z;
+      const dist=Math.hypot(dx,dz);
+      if(dist>.35){
+        const step=Math.min(dist,3.4*dt);
+        sp.position.x+=(dx/dist)*step;
+        sp.position.z+=(dz/dist)*step;
+        sp.heading=Math.atan2(dx,dz);
+        sp.speed=3.4;
+        sp.position.y=mgr.controllerManager.getGroundHeight(sp.position.x,sp.position.z,"person");
+        XI.pos.set(sp.position.x,0,sp.position.z);
+        XI.yaw=sp.heading;
+        XI.speed=sp.speed;
       }else{
-        u.speed+=(12.5-u.speed)*Math.min(1,2.5*dt);
-        if(Math.abs(u.x)>348||Math.abs(u.z)>348){
-          const toC=Math.atan2(-u.x,-u.z);
-          const diff=Math.atan2(Math.sin(toC-u.yaw),Math.cos(toC-u.yaw));
-          u.yaw+=ae.clamp(diff,-2.1*dt,2.1*dt);
-        }
+        XI.entering=!1;
+        gs.setMode("car");
+        gs.setPrompt(null);
       }
-      u.vx=Math.sin(u.yaw)*u.speed;
-      u.vz=Math.cos(u.yaw)*u.speed;
-      u.x=ae.clamp(u.x+u.vx*dt,-364,364);
-      u.z=ae.clamp(u.z+u.vz*dt,-364,364);
-
-      grp.position.set(u.x,.05,u.z);
-      grp.rotation.y=u.yaw;
-
-      const rMesh=redRefs.current[i],bMesh=blueRefs.current[i];
-      const rOn=Math.sin(u.strobePhase)>0;
-      if(rMesh)rMesh.material.emissiveIntensity=chasing?(rOn?10:.15):(rOn?2.4:.2);
-      if(bMesh)bMesh.material.emissiveIntensity=chasing?(!rOn?10:.15):(!rOn?2.4:.2);
     }
-  });
 
-  return b.jsx("group",{name:"PoliceUnits",children:units.map((u,idx)=>b.jsx(PoliceCruiserMesh,{
-    unit:u,
-    groupRef:el=>{groupRefs.current[idx]=el},
-    redRef:el=>{redRefs.current[idx]=el},
-    blueRef:el=>{blueRefs.current[idx]=el},
-  },u.id))});
-}
-
-function CityTransitTraffic(){
-  const density=__WORLD_STORE(s=>s.trafficDensity);
-  const vehicles=O.useMemo(()=>{
-    const roads=[-288,-216,-144,-72,0,72,144,216,288,360];
-    const list=[];
-    // 8 Yellow Cabs + 4 Coastal Metro Buses cruising orthogonal avenues
-    for(let i=0;i<12;i++){
-      const isBus=i>=8;
-      const alongZ=i%2===0;
-      const road=roads[(i*3+1)%roads.length];
-      const dir=i%4<2?1:-1;
-      const lane=dir*3.6;
-      const pos=-260+((i*97)%520);
-      list.push({
-        id:i,
-        kind:isBus?"bus":"cab",
-        alongZ,
-        road,
-        dir,
-        x:alongZ?road+lane:pos,
-        z:alongZ?pos:road-lane,
-        yaw:alongZ?(dir>0?0:Math.PI):(dir>0?Math.PI/2:-Math.PI/2),
-        cruise:isBus?10.5:15.5,
-        speed:isBus?10.5:15.5,
+    if(window.__TOUCH_INPUT&&window.__TOUCH_INPUT.analog){
+      const an=window.__TOUCH_INPUT.analog;
+      mgr.setTouchInput({
+        forward:gs.mode==="foot"?Math.max(0,an.walkY):(an.gas||an.throttle>0?1:0),
+        backward:gs.mode==="foot"?Math.max(0,-an.walkY):(an.brake||an.throttle<0?1:0),
+        left:gs.mode==="foot"?Math.max(0,-an.walkX):Math.max(0,-an.steer),
+        right:gs.mode==="foot"?Math.max(0,an.walkX):Math.max(0,an.steer),
+        up:an.heliUp||an.boost,
+        down:an.heliDown||an.drift,
       });
     }
-    return list;
-  },[]);
 
-  const refs=O.useRef([]);
+    mgr.update(dt,qB.t,{
+      todPreset:tod,
+      mode:gs.mode,
+      carModel:ws.carPreset,
+      carPaint:customHex,
+      trim:ws.carTrim,
+      wheelStyle:ws.carWheel,
+      underglow:ws.carUnderglow,
+      siren:ws.sirenOn,
+      charModel:ws.charPreset,
+      charFemale:ws.charFemale,
+      charSeed:ws.charSeed,
+      npcDensity:ws.npcDensity,
+      trafficDensity:ws.trafficDensity,
+      policeMode:ws.policeMode,
+      soundEnabled:ws.soundOn,
+      playing:gs.phase==="playing",
+      useSlopCamera:!1,
+    });
 
-  Wg((st,delta)=>{
-    const dt=Math.min(delta,.08);
-    const ratio=__WORLD_DATA.density[density]??.72;
-    const count=Math.round(vehicles.length*ratio);
-    const pPos=dq(fI.getState().mode==="foot");
-
-    for(let i=0;i<vehicles.length;i++){
-      const v=vehicles[i];
-      const grp=refs.current[i];
-      if(!grp)continue;
-      const show=i<count;
-      grp.visible=show;
-      if(!show)continue;
-
-      // Yield cleanly when player is right ahead
-      const fx=Math.sin(v.yaw),fz=Math.cos(v.yaw);
-      const dx=pPos.x-v.x,dz=pPos.z-v.z;
-      const dist=Math.hypot(dx,dz);
-      const ahead=dist<16&&((dx*fx+dz*fz)/Math.max(dist,.1))>.75;
-      const targetSpd=ahead?0:v.cruise;
-      v.speed+=(targetSpd-v.speed)*Math.min(1,4.5*dt);
-
-      v.x+=fx*v.speed*dt;
-      v.z+=fz*v.speed*dt;
-      if(v.alongZ){
-        if(v.z>364)v.z=-364;
-        else if(v.z<-364)v.z=364;
+    const cm=mgr.controllerManager;
+    const slopCar=cm?.entities?.car;
+    const slopPerson=cm?.entities?.person;
+    if(slopCar){
+      if(!usingSlopCar){
+        if(slopCar._hitPending&&xA.body&&gs.mode==="car"){
+          slopCar._hitPending=!1;
+          const curLv=xA.body.linvel();
+          xA.body.setLinvel({x:slopCar._hitVx,y:curLv.y,z:slopCar._hitVz},!0);
+        }
+        slopCar.position.set(xA.pos.x,0,xA.pos.z);
+        slopCar.heading=xA.yaw;
+        slopCar.speed=xA.speed;
       }else{
-        if(v.x>364)v.x=-364;
-        else if(v.x<-364)v.x=364;
+        if(xA.body)xA.body.setEnabled(!1);
+        xA.pos.set(slopCar.position.x,.2,slopCar.position.z);
+        xA.yaw=slopCar.heading;
+        xA.speed=gs.mode==="car"?(slopCar.speed||0):0;
+        xA.vel.set(Math.sin(slopCar.heading)*xA.speed,0,Math.cos(slopCar.heading)*xA.speed);
+        xA.steer=slopCar.steerAngle||0;
+        xA.drifting=Math.abs(slopCar.angularVel||0)>.6&&Math.abs(xA.speed)>8;
       }
-      grp.position.set(v.x,.05,v.z);
-      grp.rotation.y=v.yaw;
+    }
+    if(slopPerson&&gs.mode==="foot"){
+      if(!usingSlopChar){
+        slopPerson.position.set(XI.pos.x,XI.pos.y,XI.pos.z);
+        slopPerson.heading=XI.yaw;
+        slopPerson.speed=XI.speed;
+      }else if(!XI.entering){
+        if(XI.body)XI.body.setEnabled(!1);
+        XI.pos.set(slopPerson.position.x,0,slopPerson.position.z);
+        XI.yaw=slopPerson.heading;
+        XI.speed=slopPerson.rig?.speed||slopPerson.speed||0;
+      }
+    }
+    if(__WORLD_RUNTIME.protagonistGroupRef){
+      __WORLD_RUNTIME.protagonistGroupRef.visible=!usingSlopChar&&gs.mode==="foot";
+    }
+    if(__WORLD_RUNTIME.heroCarGroupRef){
+      __WORLD_RUNTIME.heroCarGroupRef.visible=!usingSlopCar;
+    }
+    const ent=mgr.getActiveEntity();
+    if(ent){
+      if(gs.mode==="bike"){
+        __WORLD_RUNTIME.bikePos.copy(ent.position);
+        __WORLD_RUNTIME.bikeYaw=ent.heading;
+        __WORLD_RUNTIME.bikeSpeed=ent.speed||0;
+      }else if(gs.mode==="heli"){
+        __WORLD_RUNTIME.heliPos.copy(ent.position);
+        __WORLD_RUNTIME.heliYaw=ent.heading;
+        __WORLD_RUNTIME.heliSpeed=ent.speed||0;
+      }
+    }
+
+    __WORLD_RUNTIME.policeUnits=mgr.state.policeUnits||[];
+    hudSyncRef.current+=dt;
+    if(hudSyncRef.current>.45){
+      hudSyncRef.current=0;
+      __WORLD_STORE.setState({
+        fps:mgr.state.fps||60,
+        activeVehicles:mgr.state.activeVehicles||0,
+        activePeds:mgr.state.activePeds||0,
+      });
     }
   });
-
-  return b.jsx("group",{name:"CityTransitTraffic",children:vehicles.map((v,idx)=>v.kind==="bus"?b.jsxs("group",{ref:el=>{refs.current[idx]=el},position:[v.x,.05,v.z],rotation:[0,v.yaw,0],children:[
-    // Coastal Metro Bus Body
-    b.jsxs("mesh",{position:[0,1.55,0],castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[2.65,2.45,10.2]}),
-      b.jsx("meshStandardMaterial",{color:"#edf2f8",roughness:.32,metalness:.22})
-    ]}),
-    // Vice Teal Transit Stripe
-    b.jsxs("mesh",{position:[0,.88,0],children:[
-      b.jsx("boxGeometry",{args:[2.70,.68,10.26]}),
-      b.jsx("meshStandardMaterial",{color:"#14b8a6",roughness:.35,metalness:.25})
-    ]}),
-    // Panoramic Dark Windows
-    b.jsxs("mesh",{position:[0,1.88,.15],children:[
-      b.jsx("boxGeometry",{args:[2.70,.92,9.4]}),
-      b.jsx("meshStandardMaterial",{color:"#142034",roughness:.14,metalness:.88})
-    ]}),
-    // Roof AC Units & Route LED Header
-    b.jsxs("mesh",{position:[0,2.88,-.8],children:[
-      b.jsx("boxGeometry",{args:[1.6,.28,3.6]}),
-      b.jsx("meshStandardMaterial",{color:"#c8d2e0",roughness:.5})
-    ]}),
-    b.jsxs("mesh",{position:[0,2.52,5.12],children:[
-      b.jsx("boxGeometry",{args:[1.6,.24,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#ffaa22",emissive:"#ff9810",emissiveIntensity:3.4,toneMapped:!1})
-    ]}),
-    // Headlights & Taillights
-    [-.92,.92].map(x=>b.jsxs("mesh",{position:[x,.68,5.12],children:[
-      b.jsx("boxGeometry",{args:[.38,.20,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#fff",emissive:"#fff3d6",emissiveIntensity:4,toneMapped:!1})
-    ]},"bh"+x)),
-    [-.95,.95].map(x=>b.jsxs("mesh",{position:[x,.78,-5.12],children:[
-      b.jsx("boxGeometry",{args:[.36,.24,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#ff2233",emissive:"#ff1122",emissiveIntensity:3.4,toneMapped:!1})
-    ]},"bt"+x)),
-    [[-1.32,.46,3.2],[1.32,.46,3.2],[-1.32,.46,-3.2],[1.32,.46,-3.2]].map(([wx,wy,wz],wi)=>b.jsxs("mesh",{position:[wx,wy,wz],rotation:[0,0,Math.PI/2],children:[
-      b.jsx("cylinderGeometry",{args:[.46,.46,.32,12]}),
-      b.jsx("meshStandardMaterial",{color:"#14171f",roughness:.8})
-    ]},wi))
-  ]},v.id):b.jsxs("group",{ref:el=>{refs.current[idx]=el},position:[v.x,.05,v.z],rotation:[0,v.yaw,0],children:[
-    // Yellow Cab Body
-    b.jsxs("mesh",{position:[0,.52,0],castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[1.95,.58,4.45]}),
-      b.jsx("meshStandardMaterial",{color:"#f5bd18",roughness:.28,metalness:.32})
-    ]}),
-    b.jsxs("mesh",{position:[0,1.02,-.12],castShadow:!window.__IS_SW_GL,children:[
-      b.jsx("boxGeometry",{args:[1.66,.48,2.15]}),
-      b.jsx("meshStandardMaterial",{color:"#f5bd18",roughness:.28,metalness:.32})
-    ]}),
-    b.jsxs("mesh",{position:[0,1.00,-.12],children:[
-      b.jsx("boxGeometry",{args:[1.70,.34,1.98]}),
-      b.jsx("meshStandardMaterial",{color:"#18243a",roughness:.12,metalness:.9})
-    ]}),
-    // Glowing TAXI Roof Sign
-    b.jsxs("mesh",{position:[0,1.34,-.06],children:[
-      b.jsx("boxGeometry",{args:[.62,.18,.24]}),
-      b.jsx("meshStandardMaterial",{color:"#ffd640",emissive:"#ffae14",emissiveIntensity:3.0,toneMapped:!1})
-    ]}),
-    [-.65,.65].map(x=>b.jsxs("mesh",{position:[x,.54,2.24],children:[
-      b.jsx("boxGeometry",{args:[.34,.15,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#fff",emissive:"#fff3d6",emissiveIntensity:4,toneMapped:!1})
-    ]},"ch"+x)),
-    [-.65,.65].map(x=>b.jsxs("mesh",{position:[x,.56,-2.24],children:[
-      b.jsx("boxGeometry",{args:[.38,.15,.06]}),
-      b.jsx("meshStandardMaterial",{color:"#ff2233",emissive:"#ff1122",emissiveIntensity:3.4,toneMapped:!1})
-    ]},"ct"+x)),
-    [[-.98,.32,1.35],[.98,.32,1.35],[-.98,.32,-1.35],[.98,.32,-1.35]].map(([wx,wy,wz],wi)=>b.jsxs("mesh",{position:[wx,wy,wz],rotation:[0,0,Math.PI/2],children:[
-      b.jsx("cylinderGeometry",{args:[.32,.32,.22,10]}),
-      b.jsx("meshStandardMaterial",{color:"#14171f",roughness:.8})
-    ]},wi))
-  ]},v.id))});
+  return null;
 }
 
 function WorldSimulation(){
@@ -1554,6 +1240,7 @@ function WorldSimulation(){
       ct("KeyG",()=>fI.getState().phase==="playing"&&__WORLD_STORE.getState().toggleStudio()),
       ct("Tab",()=>fI.getState().phase==="playing"&&__WORLD_STORE.getState().toggleAtlas()),
       ct("KeyT",()=>fI.getState().phase==="playing"&&__WORLD_STORE.getState().cycleTod()),
+      ct("KeyH",()=>fI.getState().phase==="playing"&&window.__WORLD_API.honkCar()),
       ct("KeyB",()=>{
         const gs=fI.getState();
         if(gs.phase!=="playing")return;
@@ -1569,11 +1256,7 @@ function WorldSimulation(){
   return b.jsxs(b.Fragment,{children:[
     b.jsx(TimeOfDayController,{}),
     b.jsx(WorldAudioRig,{}),
-    b.jsx(BicycleVehicle,{}),
-    b.jsx(HelicopterVehicle,{}),
-    b.jsx(LivingPedestrians,{}),
-    b.jsx(PoliceUnits,{}),
-    b.jsx(CityTransitTraffic,{}),
+    b.jsx(SlopWorldBridge,{}),
   ]});
 }
 `;

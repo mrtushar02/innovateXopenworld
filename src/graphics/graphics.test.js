@@ -131,15 +131,17 @@ test('lighting uses hosted Venice Sunset HDRI and publishes live Time-of-Day lig
   assert.match(lightSrc, /directionalLight/);
 });
 
-test('World Studio presets cover 4 times of day, 4 modes, 6 cars, 5 characters, 11 cameras, and 8 landmarks', () => {
+test('World Studio presets cover 4 times of day, 4 modes, 10 cars, 7 characters, 11 cameras, and 8 landmarks', () => {
   assert.equal(TIME_OF_DAY_PRESETS.length, 4);
   assert.equal(TRAVERSAL_MODES.length, 4);
-  assert.equal(CAR_PRESETS.length, 6);
-  assert.equal(CHARACTER_PRESETS.length, 5);
+  assert.equal(CAR_PRESETS.length, 10);
+  assert.equal(CHARACTER_PRESETS.length, 7);
   assert.equal(CAMERA_MODES.length, 11);
   assert.equal(LANDMARKS.length, 8);
   assert.ok(CAR_PRESETS.some((c) => c.attachment === 'police'));
   assert.ok(CAR_PRESETS.some((c) => c.attachment === 'taxi'));
+  assert.ok(CAR_PRESETS.some((c) => c.id === 'hero_glb'));
+  assert.ok(CHARACTER_PRESETS.some((c) => c.id === 'protagonist_glb'));
 });
 
 test('Street Atlas search filter and coordinate projection work accurately', () => {
@@ -297,22 +299,20 @@ test('portrait rotate overlay triggers only on mobile portrait when CSS landscap
   assert.equal(shouldShowRotateOverlay({ isMobile: false, innerWidth: 390, innerHeight: 844 }), false);
 });
 
-test('applyGraphicsPatches transforms original bundle cleanly with all GTA 6 + World Studio upgrades', () => {
+test('applyGraphicsPatches transforms original bundle cleanly with GTA 6 + slop-newyork bridge', () => {
   const orig = fs.readFileSync(path.resolve(process.cwd(), 'build-source/index-BVGkoiR5.orig.js'), 'utf8');
   const patched = applyGraphicsPatches(orig);
   assert.notEqual(patched, orig);
+  assert.match(patched, /__IX_THREE=tP/);
+  assert.match(patched, /function rV\(\)\{return null\}/);
   assert.match(patched, /gta6SkyGradient/);
   assert.match(patched, /starField/);
   assert.match(patched, /GTA6OceanShader/);
   assert.match(patched, /GTA6GradeEffect/);
   assert.match(patched, /MobileLiquidGlassHUD/);
   assert.match(patched, /WorldSimulation/);
+  assert.match(patched, /SlopWorldBridge/);
   assert.match(patched, /WorldStudioUI/);
-  assert.match(patched, /LivingPedestrians/);
-  assert.match(patched, /PoliceUnits/);
-  assert.match(patched, /CityTransitTraffic/);
-  assert.match(patched, /BicycleVehicle/);
-  assert.match(patched, /HelicopterVehicle/);
   assert.match(patched, /HeroCarExtras/);
   assert.match(patched, /helinews/);
   assert.match(patched, /venice_sunset_1k\.hdr/);
@@ -329,4 +329,108 @@ test('all GLSL #include replacements are immediately followed by a newline', () 
     const bad = src.match(/`#include <[a-z_]+>[^\n`]/g);
     assert.equal(bad, null, `Found #include without trailing newline: ${bad}`);
   }
+});
+
+test('imported slop-newyork modules construct valid road graph, SAT physics, ragdoll, acoustics, and specs', async () => {
+  class Vec3 {
+    constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
+    set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; }
+    copy(v) { this.x = v.x; this.y = v.y; this.z = v.z; return this; }
+    clone() { return new Vec3(this.x, this.y, this.z); }
+    add(v) { this.x += v.x; this.y += v.y; this.z += v.z; return this; }
+    sub(v) { this.x -= v.x; this.y -= v.y; this.z -= v.z; return this; }
+    multiplyScalar(s) { this.x *= s; this.y *= s; this.z *= s; return this; }
+    length() { return Math.hypot(this.x, this.y, this.z); }
+    normalize() { const l = this.length() || 1; this.x /= l; this.y /= l; this.z /= l; return this; }
+    dot(v) { return this.x * v.x + this.y * v.y + this.z * v.z; }
+  }
+  class Col {
+    constructor() { this.r = 1; this.g = 1; this.b = 1; }
+    set() { return this; }
+    setHex() { return this; }
+    setRGB(r, g, b) { this.r = r; this.g = g; this.b = b; return this; }
+    convertSRGBToLinear() { return this; }
+  }
+  class Mat4 {
+    makeScale() { return this; }
+    identity() { return this; }
+    toArray() { return []; }
+  }
+  globalThis.__IX_THREE = {
+    Vector2: Vec3,
+    Vector3: Vec3,
+    Vector4: Vec3,
+    Color: Col,
+    Matrix3: Mat4,
+    Matrix4: Mat4,
+    Quaternion: Vec3,
+    Euler: Vec3,
+    Box3: class { setFromPoints() { return this; } getCenter(v) { return v; } getSize(v) { return v; } },
+    BufferGeometry: class {
+      constructor() { this.attributes = {}; }
+      setAttribute(k, v) { this.attributes[k] = v; }
+      setIndex() {}
+    },
+    Float32BufferAttribute: class {},
+    Uint16BufferAttribute: class {},
+    Uint32BufferAttribute: class {},
+    MeshStandardMaterial: class {},
+    MeshBasicMaterial: class {},
+    ShaderMaterial: class {},
+    DataTexture: class { constructor() {} },
+    CanvasTexture: class {},
+    Object3D: class { constructor() { this.position = new Vec3(); this.rotation = new Vec3(); this.scale = new Vec3(1,1,1); } updateMatrix() {} },
+    Frustum: class {},
+  };
+
+  const { buildRoadNetwork } = await import('../slop/road-network.js');
+  const net = buildRoadNetwork();
+  assert.equal(net.nodes.length, 121);
+  assert.ok(net.edges.length >= 200);
+  assert.equal(net.walkable(18, 22, 18, 22), true);
+  assert.equal(net.onSidewalk(18, 22), true);
+
+  const { vehicleContact } = await import('../slop/vehicle-physics.js');
+  const contact = {};
+  const overlap = vehicleContact(
+    { x: 0, z: 0, sin: 0, cos: 1, halfW: 0.86, halfL: 2.18 },
+    { x: 0.5, z: 0, sin: 0, cos: 1, halfW: 0.86, halfL: 2.18 },
+    contact,
+  );
+  assert.equal(overlap, true);
+  assert.ok(contact.depth > 1.0, 'Expected SAT overlap detection');
+
+  const { BODY_SPECS, carStyleCode } = await import('../slop/cars.js');
+  for (const kind of ['taxi', 'sedan', 'suv', 'minivan', 'pickup', 'van']) {
+    assert.ok(BODY_SPECS[kind], `Missing BODY_SPECS.${kind}`);
+  }
+  assert.ok(carStyleCode({ livery: 1, trim: 2, wheel: 3 }) > 0);
+
+  const { BUS_SPEC } = await import('../slop/bus.js');
+  assert.ok(BUS_SPEC.wheelRadius > 0.4);
+
+  const { MAIN_ROTOR, TAIL_ROTOR } = await import('../slop/helicopter.js');
+  assert.equal(MAIN_ROTOR.blades, 4);
+  assert.equal(TAIL_ROTOR.blades, 4);
+
+  const { PERSON_BONES, PersonRig, personAppearance } = await import('../slop/pedestrians.js');
+  assert.equal(Object.keys(PERSON_BONES).length, 15);
+  const rig = new PersonRig({ seed: 4.2 });
+  assert.equal(rig.pose.length, 34 * 4);
+  assert.ok(personAppearance(4.2).length === 12);
+
+  const { Ragdoll } = await import('../slop/ragdoll.js');
+  assert.equal(typeof Ragdoll, 'function');
+
+  const { CityAcoustics } = await import('../slop/audio-acoustics.js');
+  const ac = new CityAcoustics({
+    nearColliders: () => [{ minX: -5, maxX: 5, minY: 0, maxY: 20, minZ: 4, maxZ: 10 }],
+  });
+  ac.update({ x: 0, y: 1.7, z: 0 }, 1.0);
+  assert.ok(ac.obstruction({ x: 0, y: 1.0, z: 20 }, { x: 0, y: 1.7, z: 0 }) > 0.5);
+
+  const { GRID, getLocationLabel, SIGNAL_TIMING } = await import('../slop/city-config.js');
+  assert.equal(GRID.cols, 10);
+  assert.ok(SIGNAL_TIMING.cycle > 10);
+  assert.ok(getLocationLabel(0, 0).length > 3);
 });

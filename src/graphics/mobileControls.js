@@ -481,7 +481,7 @@ export function buildMobileHudComponentSource() {
           ]})
         ]})
       ]}):b.jsxs("div",{className:"lg-foot-cluster",children:[
-        b.jsxs("button",{type:"button",className:"lg-btn lg-action-orb lg-enter-car",tabIndex:-1,"aria-label":"Enter car",onClick:e=>{e.currentTarget.blur();window.__WORLD_API?window.__WORLD_API.setMode("car"):window.__TOUCH_INPUT.tap("KeyF")},children:[
+        b.jsxs("button",{type:"button",className:"lg-btn lg-action-orb lg-enter-car",tabIndex:-1,"aria-label":"Enter car",onClick:e=>{e.currentTarget.blur();window.__WORLD_API?window.__WORLD_API.enterVehicle():window.__TOUCH_INPUT.tap("KeyF")},children:[
           b.jsx("span",{className:"lg-orb-label",children:"DRIVE"})
         ]}),
         b.jsxs("button",{type:"button",className:\`lg-btn lg-action-orb lg-sprint \${activeBtns.boost?"pressed":""}\`,tabIndex:-1,"aria-label":"Hold to sprint",...holdProps("ShiftLeft","boost"),children:[
